@@ -33,6 +33,10 @@
     check: 'M4 12l5 5L20 6',
     alert: 'M12 3l10 18H2zM12 10v5M12 18v.5',
     disk: 'M4 7c0-2 3.600-3 8-3s8 1 8 3-3.600 3-8 3-8-1-8-3zM4 7v10c0 2 3.600 3 8 3s8-1 8-3V7M4 12c0 2 3.600 3 8 3s8-1 8-3',
+    mic: 'M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5 11a7 7 0 0 0 14 0M12 18v3',
+    micOff: 'M4 4l16 16M9 9v3a3 3 0 0 0 5 2.2M15 10V6a3 3 0 0 0-5.7-1.3M5 11a7 7 0 0 0 11 5.7M19 11a7 7 0 0 1-.4 2.3M12 18v3',
+    level: 'M3 12h18M12 3v4M12 17v4M8 9h8v6H8z',
+    wide: 'M3 7l5 5-5 5M21 7l-5 5 5 5M9 12h6',
     shot: 'M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M12 15a3 3 0 100-6 3 3 0 000 6z',
     play: 'M8 5l11 7-11 7z'
   };
@@ -101,7 +105,7 @@
       settings: C.sanitize(raw.settings || C.PRESETS[0].settings),
       custom: (Array.isArray(raw.custom) ? raw.custom : []).map(p => ({ id: String(p.id), name: String(p.name), settings: C.sanitize(p.settings) })),
       extras: (Array.isArray(raw.extras) ? raw.extras : []).filter(e => C.validCustom(e[0], e[1])),
-      prefs: Object.assign({ countdown: 3, duration: 0, applyOnLaunch: false, instant: false }, raw.prefs),
+      prefs: Object.assign({ countdown: 3, duration: 0, applyOnLaunch: false, instant: false, mic: 1 }, raw.prefs),
       history: Array.isArray(raw.history) ? raw.history : [],
       exp: C.sanitizeExport(raw.exp),
       recording: raw.recording || null
@@ -131,12 +135,15 @@
   const fpsLabel = s => s.fps ? `${s.fps} fps` : 'Default fps';
   const rateLabel = s => s.bitrate ? `${s.bitrate} Mbps` : 'Default rate';
   const stabLabel = v => ({ off: 'Off', low: 'Low', medium: 'Medium', high: 'High' }[v]);
-  const pullLabel = s => s.fovCustom ? 'Custom FOV' : !s.pullback ? 'Normal' : s.pullback <= 25 ? 'Slightly back' : s.pullback <= 55 ? 'A little back' : s.pullback <= 80 ? 'Further back' : 'Far back';
+  const pullLabel = s => s.fovCustom ? 'Custom FOV' : !s.pullback ? 'Normal' : s.pullback <= 25 ? 'Slightly back' : s.pullback <= 55 ? 'A little back' : s.pullback <= 80 ? 'Further back' : s.pullback <= 100 ? 'Far back' : s.pullback <= 175 ? 'Very far back' : 'Extreme';
+  const horizonLabel = v => ({ off: 'Off', light: 'Light', strong: 'Strong', upright: 'Force upright' }[v]);
+  const liveStabLabel = v => ({ default: 'Headset setting', low: 'Low', medium: 'Medium', high: 'High' }[v]);
   const clockText = sec => `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
   const bytes = n => n >= 1e9 ? `${(n / 1e9).toFixed(1)} GB` : `${Math.max(1, Math.round(n / 1e6))} MB`;
 
   function specChips(s) {
     const items = [resLabel(s), fpsLabel(s), rateLabel(s), `Stabilise: ${stabLabel(C.effectiveStab(s))}`, `Camera: ${pullLabel(s)}`];
+    if (s.horizon !== 'off') items.push(s.horizon === 'upright' ? 'Force upright' : `Level: ${horizonLabel(s.horizon)}`);
     return items.map(t => `<span class="chip-s">${esc(t)}</span>`).join('');
   }
 
@@ -162,6 +169,7 @@
   const sliderText = {
     bitrate: v => v ? `${v}<small>Mbps · about ${Math.round(v * 60 / 8)} MB a minute</small>` : 'Default',
     pullback: v => v ? `${v}<small>% · ${esc(pullLabel({ pullback: v }))}</small>` : 'Normal<small>headset default view</small>',
+    tilt: v => v ? `${Math.abs(v)}°<small>aimed ${v > 0 ? 'higher' : 'lower'}</small>` : 'Level<small>straight ahead</small>',
     texScale: v => v > 60 ? `${v}%<small>${Math.round(C.EYE_BUFFER.width * v / 100 / 16) * 16} × ${Math.round(C.EYE_BUFFER.height * v / 100 / 16) * 16} per eye</small>` : 'Default<small>set by each game</small>',
     fovUp: v => `${v}°<small>up</small>`, fovDown: v => `${v}°<small>down</small>`,
     fovIn: v => `${v}°<small>inner</small>`, fovOut: v => `${v}°<small>outer</small>`
@@ -172,7 +180,7 @@
     const p = s.fovCustom ? 0 : s.pullback;
     const fov = C.fovFor(s);
     const half = fov ? (fov.inward + fov.outward) / 2 : 46;
-    const camY = 196 + p * 0.62;
+    const camY = 196 + p * 0.26;
     const reach = camY - 30;
     const spread = Math.min(178, Math.tan(half * Math.PI / 180) * reach * 0.72);
     return `<svg class="viz" viewBox="0 0 400 280" role="img" aria-label="Top view of what the recording sees">
@@ -222,8 +230,9 @@
         <div class="card record-card">
           <button class="shutter ${rec ? 'live' : ''}" data-action="record" aria-label="${rec ? 'Stop recording' : 'Start recording'}"><i></i></button>
           <div class="clock" id="clock">${R.recordBusy || (rec ? '' : 'Ready')}</div>
-          <div class="hint">Records what you see, with game sound and your microphone</div>
+          <div class="hint">${S.prefs.mic ? 'Records what you see, with game sound and your microphone' : 'Records what you see, with game sound only. Your voice is left out'}</div>
           <div class="options">
+            <span>Microphone</span>${seg('mic', S.prefs.mic, [[1, 'On'], [0, 'Off']], 'pref')}
             <span>Countdown</span>${seg('countdown', S.prefs.countdown, [[0, 'None'], [3, '3 s'], [5, '5 s'], [10, '10 s']], 'pref')}
             <span>Stop after</span>${seg('duration', S.prefs.duration, [[0, 'Never'], [60, '1 m'], [300, '5 m'], [900, '15 m']], 'pref')}
           </div>
@@ -276,6 +285,8 @@
       ${card('Full-rate capture', 'Capture every displayed frame, not every other one', 'doc',
         `${seg('fullRate', s.fullRate, [['auto', 'Auto'], ['on', 'On'], ['off', 'Off']])}<div class="note">Auto turns it on only when your frame rate needs it. Right now: <b>${C.fullRateValue(s) === '1' ? 'on' : C.fullRateValue(s) === '0' ? 'off' : 'headset default'}</b></div>`)}
       ${card('Bitrate', 'Data per second. The biggest factor in picture quality', 'doc', slider('bitrate', 0, 100, 1, s.bitrate, sliderText.bitrate(s.bitrate)))}
+      ${card('Timestamp', 'Stamp the date and time onto the video', 'com',
+        `<div class="row spread"><span>Show a timestamp</span><button class="toggle ${s.timestamp ? 'on' : ''}" data-action="toggle" data-key="timestamp" aria-pressed="${s.timestamp}" aria-label="Timestamp"></button></div>`)}
       ${card('Recorded eye', 'Which view ends up in the video', 'com',
         `${seg('eye', s.eye, [['default', 'Default'], ['left', 'Left'], ['right', 'Right'], ['stereo', '3D both']])}<div class="note">For 3D, use the side by side resolution.</div>`)}
     </div>`;
@@ -285,21 +296,31 @@
     const s = S.settings, fov = C.fovFor(s);
     return `<div class="grid cols-2">
       <div class="stack">
-        ${card('Camera distance', 'Pull the view back to fit more of your arms and sabers in', 'com',
+        ${card('Camera distance', 'The z offset: pull the view back to fit more of your arms and sabers in', 'com',
           `${cameraViz(s)}
-           <div style="margin-top:12px">${slider('pullback', 0, 100, 5, s.pullback, sliderText.pullback(s.pullback))}</div>
-           ${seg('pullback', s.pullback, [[0, 'Normal'], [20, 'Slightly'], [40, 'A little'], [70, 'Further'], [100, 'Far']])}
-           <div class="note">The headset can't physically move its recording camera, so Lumen widens the field of view instead. It looks further back, applies to games opened after you press Apply, and can also change what you see in the headset.${fov ? ` Now: <b>${fov.inward + fov.outward}° wide, ${fov.up + fov.down}° tall</b>.` : ''}</div>`)}
+           <div style="margin-top:12px">${slider('pullback', 0, C.MAX_PULLBACK, 5, s.pullback, sliderText.pullback(s.pullback))}</div>
+           ${seg('pullback', s.pullback, [[0, 'Normal'], [20, 'Slightly'], [40, 'A little'], [70, 'Further'], [100, 'Far'], [150, 'Very far'], [250, 'Extreme']])}
+           <div class="note">The headset can't physically move its recording camera, so Lumen widens the field of view instead. It looks further back, applies to games opened after you press Apply, and can also change what you see in the headset.${fov ? ` Now: <b>${fov.inward + fov.outward}° wide, ${fov.up + fov.down}° tall</b>.` : ''}</div>
+           ${s.pullback > 100 ? '<div class="note warn">Past 100% the edges stretch, and the headset may not go that far. Record a short test first.</div>' : ''}`)}
+        ${card('Aim up or down', 'Tilt the recorded view to catch more floor or more sky', 'com',
+          `${slider('tilt', -C.MAX_TILT, C.MAX_TILT, 1, s.tilt, sliderText.tilt(s.tilt))}${s.fovCustom ? '<div class="note">Manual field of view is on, so this is ignored.</div>' : ''}`)}
       </div>
       <div class="stack">
-        ${card('Stabilisation', 'Smooths head shake after you record, so nothing extra runs while you play', 'app',
+        ${card('Force upright', 'Keeps the horizon level when you tilt your head, while recording', 'com',
+          `${seg('horizon', s.horizon, Object.keys(C.HORIZON).map(v => [v, horizonLabel(v)]))}
+           <div class="note">${{ off: 'The video tilts with your head, as usual.', light: 'Takes out small head tilts only.', strong: 'Takes out most head tilts.', upright: 'The video stays upright however far you tilt your head.' }[s.horizon]}</div>`)}
+        ${card('Live stabilisation', 'The Quest camera’s own smoothing, applied while recording', 'com',
+          `${seg('liveStab', s.liveStab, Object.keys(C.LIVE_STAB).map(v => [v, liveStabLabel(v)]))}
+           <div class="note">Headset setting leaves it as chosen in the Quest camera menu. Low, Medium and High override that.</div>
+           ${s.liveStab !== 'default' && C.effectiveStab(s) !== 'off' ? '<div class="note warn">Stabilisation after recording is also on, so clips would be cropped twice. Turn one off.</div>' : ''}`)}
+        ${card('Stabilisation after recording', 'Smooths head shake afterwards, so nothing extra runs while you play', 'app',
           `${seg('stab', s.stab, C.STAB_LEVELS.map(v => [v, stabLabel(v)]))}
            <div class="note">${{ off: 'Clips are left exactly as recorded.', low: 'Takes the edge off. Trims 5% from each side.', medium: 'Noticeably calmer. Trims 9% from each side.', high: 'Gliding, cinematic motion. Trims 15% from each side.' }[s.stab]}</div>
            ${s.eye === 'stereo' ? '<div class="note warn">Stabilisation is skipped for 3D video.</div>' : ''}
-           <div class="note">Make stabilised copies in the Library once you finish playing. If you also use the headset's own stabilisation (Camera settings), set this to Off so clips aren't cropped twice.</div>`)}
+           <div class="note">Make stabilised copies in the Library once you finish playing. If live stabilisation is on, set this to Off so clips aren't cropped twice.</div>`)}
         ${card('Manual field of view', 'Set each edge yourself, in degrees', 'com',
           `<div class="row spread"><span>Use my own values</span><button class="toggle ${s.fovCustom ? 'on' : ''}" data-action="toggle" data-key="fovCustom" aria-pressed="${s.fovCustom}" aria-label="Manual field of view"></button></div>
-           ${s.fovCustom ? ['fovUp', 'fovDown', 'fovIn', 'fovOut'].map(k => slider(k, 20, 70, 1, s[k], sliderText[k](s[k]))).join('') : ''}`)}
+           ${s.fovCustom ? ['fovUp', 'fovDown', 'fovIn', 'fovOut'].map(k => slider(k, C.FOV_MIN, C.FOV_MAX, 1, s[k], sliderText[k](s[k]))).join('') : ''}`)}
       </div>
     </div>`;
   };
@@ -422,6 +443,7 @@
     $('dock').innerHTML = `<div class="specs">${specChips(S.settings)}</div>
       <button class="btn" data-action="screenshot" aria-label="Screenshot" ${R.status.connected ? '' : 'disabled'}>${icon('shot')}</button>
       <button class="btn ${dirty() ? 'primary' : ''}" data-action="apply" ${R.busy ? 'disabled' : ''}>${dirty() ? 'Apply to headset' : icon('check', 18) + 'Applied'}</button>
+      <button class="btn ${S.prefs.mic ? '' : 'muted'}" data-action="micToggle" aria-pressed="${!S.prefs.mic}">${icon(S.prefs.mic ? 'mic' : 'micOff', 20)}${S.prefs.mic ? 'Mic on' : 'Mic off'}</button>
       <button class="btn rec ${rec ? 'live' : ''}" data-action="record" ${R.recordBusy ? 'disabled' : ''}><i class="rec-dot"></i><span id="dock-rec">${R.recordBusy || (rec ? 'Stop' : 'Record')}</span></button>`;
   }
 
@@ -563,7 +585,7 @@
     R.recordBusy = 'Starting…';
     render();
     try {
-      const out = await call('record', { action: 'start', delay, duration });
+      const out = await call('record', { action: 'start', delay, duration, mic: !!S.prefs.mic });
       const startMs = out.scheduled ? Date.now() + delay * 1000 : (out.startedMs || Date.now());
       S.recording = { startMs, duration: out.already ? 0 : duration, name: out.name || '' };
       if (!out.already) S.history = [{ startMs, preset: activePreset().name, settings: Object.assign({}, S.settings) }].concat(S.history).slice(0, 60);
@@ -767,6 +789,12 @@
     },
     apply: () => apply(false),
     record: toggleRecord,
+    micToggle() {
+      S.prefs.mic = S.prefs.mic ? 0 : 1;
+      save();
+      render();
+      if (S.recording) toast('This applies from your next recording');
+    },
     async screenshot() {
       try {
         await call('screenshot');

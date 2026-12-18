@@ -9,7 +9,7 @@ test('every preset writes only safe property names and values', () => {
   for (const p of C.PRESETS) {
     for (const [name, value] of C.toProps(p.settings)) {
       assert.match(name, /^debug\.oculus\.[A-Za-z0-9_.]+$/);
-      assert.match(value, /^[A-Za-z0-9_.\-]*$/);
+      assert.match(value, /^[A-Za-z0-9_.,\-]*$/);
       assert.ok(!/NaN|undefined|null|false/.test(value), `${p.id} ${name}=${value}`);
     }
     assert.deepStrictEqual(C.sanitize(p.settings), Object.assign({}, p.settings), `${p.id} is changed by sanitize`);
@@ -116,4 +116,41 @@ test('export: every preset gives a safe file name, and bad stored options are dr
     }
   }
   assert.deepStrictEqual(C.sanitizeExport({ format: 'exe', res: 17, mbps: 'x', stab: 'max' }), Object.assign({}, C.EXPORT_DEFAULTS));
+});
+
+test('force upright writes the always-up switch and nothing else for roll', () => {
+  const p = props(C.sanitize({ horizon: 'upright' }));
+  assert.strictEqual(p['debug.oculus.capture.always_up'], '1');
+  assert.strictEqual(p['debug.oculus.capture.roll_angle_stabil_params'], '');
+  const light = props(C.sanitize({ horizon: 'light' }));
+  assert.strictEqual(light['debug.oculus.capture.always_up'], '');
+  assert.strictEqual(light['debug.oculus.capture.roll_angle_stabil_params'], '10,0');
+});
+
+test('live stabilisation levels are the camera app values, four numbers each', () => {
+  assert.strictEqual(props(C.sanitize({ liveStab: 'low' }))['debug.oculus.capture.rotation_3_dof_stabil_params'], '50,3,3,6');
+  for (const v of Object.values(C.LIVE_STAB)) if (v) assert.strictEqual(v.split(',').map(Number).filter(Number.isFinite).length, 4);
+  assert.strictEqual(props(C.sanitize({}))['debug.oculus.capture.rotation_3_dof_stabil_params'], '');
+});
+
+test('camera distance goes well past the old limit and stays within the field of view range', () => {
+  assert.strictEqual(C.sanitize({ pullback: 999 }).pullback, C.MAX_PULLBACK);
+  const far = C.fovFor(C.sanitize({ width: 1920, height: 1080, pullback: C.MAX_PULLBACK }));
+  assert.strictEqual(far.outward, 80);
+  assert.ok(far.outward > C.fovFor(C.sanitize({ width: 1920, height: 1080, pullback: 100 })).outward);
+  for (const v of Object.values(far)) assert.ok(v >= C.FOV_MIN && v <= C.FOV_MAX);
+});
+
+test('aim tilts the view up or down without changing its width', () => {
+  const level = C.fovFor(C.sanitize({ width: 1920, height: 1080, pullback: 40 }));
+  const up = C.fovFor(C.sanitize({ width: 1920, height: 1080, pullback: 40, tilt: 10 }));
+  assert.strictEqual(up.up, level.up + 10);
+  assert.strictEqual(up.down, level.down - 10);
+  assert.strictEqual(up.outward, level.outward);
+  assert.ok(C.fovFor(C.sanitize({ tilt: -10 })).down > C.fovFor(C.sanitize({ tilt: -10 })).up);
+});
+
+test('custom property values allow number lists but not shell text', () => {
+  assert.ok(C.validCustom('debug.oculus.capture.x', '1,2.5,-3'));
+  for (const bad of ['1;reboot', 'a b', '$(x)', "'", '`x`', 'a|b']) assert.ok(!C.validCustom('debug.oculus.capture.x', bad), bad);
 });

@@ -23,6 +23,9 @@ Set up the recorder, pick a preset, press record, then export in the format you 
 
 - **One-press presets** for Balanced, Performance, Quality, Beat Saber and more, plus your own.
 - **Deep settings**, sorted into Video, Camera and Performance pages.
+- **Record without your microphone**, game sound only.
+- **Force upright** and horizon levelling, plus the Quest camera's own live stabilisation.
+- **Camera distance** up to 250%, and aim up or down.
 - **Recording you can trust:** Start succeeds only when a video file exists, Stop only when it is complete.
 - **Countdown and auto-stop** that keep working while you play.
 - **Export** to MP4 (H.264 or H.265), GIF or sound only, with resize, crop, trim, frame rate and bitrate.
@@ -83,7 +86,7 @@ Then open Lumen. When asked to allow debugging, tick **Always allow** and accept
 2. Press **Record**, open your game, and come back to press **Stop**. You can also stop from the Quest toolbar.
 3. Press **Export** on the clip.
 
-Recordings include game sound **and your microphone**.
+Recordings include game sound **and your microphone**, mixed into one sound track. To leave your voice out, turn **Microphone** off on Home, or press **Mic on** beside Record, before you start. It applies to recordings started from Lumen, not from the headset's own camera button, and party chat is unaffected. Clips recorded this way are H.265 (HEVC) at a lower bitrate; export to MP4 H.264 if something won't open them. Lumen can't change microphone or game volume. To drop all sound, export with sound off.
 
 ### Presets
 
@@ -98,6 +101,8 @@ Recordings include game sound **and your microphone**.
 | 4K Showcase | 3840×2160, 30 fps, 60 Mbps | Low | Normal |
 | Smooth 120 | 1080p, 60 fps, 40 Mbps, 120 Hz | Low | Normal |
 | Mixed Reality | 1080p, 36 fps, 25 Mbps, 72 Hz | Low | Normal |
+| Always Upright | 1080p, 36 fps, 25 Mbps | Off, live Medium | Normal, force upright |
+| Ultra Wide | 1080p, 60 fps, 40 Mbps | Low | Very far back |
 | 3D Stereo | 3840×1920, 36 fps, 50 Mbps | Off | Normal |
 | Square Post | 1440×1440, 30 fps, 20 Mbps | Low | Normal |
 | Long Session | 720p, 30 fps, 6 Mbps | Off | Normal |
@@ -122,11 +127,11 @@ On a Quest 3: recording, stopping, countdown with auto-stop, 1080p at 30 and 60 
 
 Pairing with a code was tested end to end on an Android 16 emulator, and the wireless connection on a Quest 3.
 
-**Not yet confirmed on a headset:** typing the pairing code on a Quest, installing without a computer, the other sizes and frame rates, recorded eye, camera distance, the performance settings, and Quest 3S. [Reports are welcome](https://github.com/TSFAlex1/lumen-capture/issues).
+**Not yet confirmed on a headset:** typing the pairing code on a Quest, installing without a computer, the other sizes and frame rates, recorded eye, camera distance, the performance settings, and Quest 3S. In 1.3, recording without the microphone was confirmed by listening on a Quest 3. The camera app's log also confirmed force upright, horizon levelling, live stabilisation and the timestamp during real recordings on a Quest 3. How they look while you move your head has not been judged, and camera distance past 100% and aim have not been checked. [Reports are welcome](https://github.com/TSFAlex1/lumen-capture/issues).
 
 - Settings marked **Meta documented** are in Meta's developer documentation. **Community** ones are unofficial and may do nothing on your system version.
 - The Library shows what you asked for next to what each file actually is.
-- **Camera distance** is a wider field of view, not a moved camera. It can change what you see in the headset too.
+- **Camera distance** is a wider field of view, not a moved camera. It can change what you see in the headset too. Past 100% the edges stretch, and the headset may stop short of what you asked for.
 - Recording and screenshots use unofficial commands of the headset's camera app, so a system update could break them.
 
 ## Troubleshooting

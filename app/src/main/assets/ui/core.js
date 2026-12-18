@@ -7,7 +7,11 @@
     width: 0, height: 0,        // 0 = leave the headset default
     fps: 0, fullRate: 'auto', bitrate: 0, eye: 'default',
     pullback: 0, fovCustom: false, fovUp: 38, fovDown: 39, fovIn: 50, fovOut: 50,
-    stab: 'off',
+    tilt: 0,                    // degrees the recorded view aims above (+) or below (-) straight ahead
+    stab: 'off',                // smoothing Lumen applies after recording
+    liveStab: 'default',        // the camera app's own smoothing, applied while recording
+    horizon: 'off',             // roll correction while recording
+    timestamp: false,
     refresh: 0, cpu: -1, gpu: -1, texScale: 0, foveation: -1, dynFov: 'default'
   });
 
@@ -26,6 +30,12 @@
   ];
 
   const STAB_LEVELS = ['off', 'low', 'medium', 'high'];
+
+  /* Values read out of the Quest camera app. The three live levels are its own Low, Medium and High.
+     "Force upright" is the value it uses for its always-up switch: correct any roll, up to 180 degrees. */
+  const LIVE_STAB = Object.freeze({ default: '', low: '50,3,3,6', medium: '15,2,4,10', high: '6,1.5,6,17.5' });
+  const HORIZON = Object.freeze({ off: '', light: '10,0', strong: '30,0', upright: '' });
+  const MAX_PULLBACK = 250, MAX_TILT = 25, FOV_MIN = 20, FOV_MAX = 80;
 
   function preset(id, name, tagline, icon, hue, tags, s) {
     return Object.freeze({ id, name, tagline, icon, hue, tags, settings: Object.freeze(Object.assign({}, DEFAULTS, s)) });
@@ -56,6 +66,10 @@
       { width: 1440, height: 1440, fps: 30, bitrate: 20, stab: 'low' }),
     preset('marathon', 'Long Session', 'Small files for hours of footage', 'clock', 110, ['Storage saver'],
       { width: 1280, height: 720, fps: 30, bitrate: 6 }),
+    preset('upright', 'Always Upright', 'The horizon stays level however you tilt your head', 'level', 190, ['Force upright'],
+      { width: 1920, height: 1080, fps: 36, bitrate: 25, horizon: 'upright', liveStab: 'medium' }),
+    preset('wide', 'Ultra Wide', 'Camera far back to fit your whole swing', 'wide', 290, ['Very far back'],
+      { width: 1920, height: 1080, fps: 60, bitrate: 40, stab: 'low', pullback: 150 }),
     preset('stock', 'Headset Default', 'Clears every override', 'reset', 220, ['Reset'], {})
   ]);
 
@@ -74,11 +88,15 @@
       fullRate: oneOf(r.fullRate, ['auto', 'on', 'off'], 'auto'),
       bitrate: num(r.bitrate, 0, 100, 0),
       eye: oneOf(r.eye, ['default', 'left', 'right', 'stereo'], 'default'),
-      pullback: num(r.pullback, 0, 100, 0),
+      pullback: num(r.pullback, 0, MAX_PULLBACK, 0),
       fovCustom: r.fovCustom === true,
-      fovUp: num(r.fovUp, 20, 70, 38), fovDown: num(r.fovDown, 20, 70, 39),
-      fovIn: num(r.fovIn, 20, 70, 50), fovOut: num(r.fovOut, 20, 70, 50),
+      fovUp: num(r.fovUp, FOV_MIN, FOV_MAX, 38), fovDown: num(r.fovDown, FOV_MIN, FOV_MAX, 39),
+      fovIn: num(r.fovIn, FOV_MIN, FOV_MAX, 50), fovOut: num(r.fovOut, FOV_MIN, FOV_MAX, 50),
+      tilt: num(r.tilt, -MAX_TILT, MAX_TILT, 0),
       stab: oneOf(r.stab, STAB_LEVELS, 'off'),
+      liveStab: oneOf(r.liveStab, Object.keys(LIVE_STAB), 'default'),
+      horizon: oneOf(r.horizon, Object.keys(HORIZON), 'off'),
+      timestamp: r.timestamp === true,
       refresh: oneOf(+r.refresh, [0, 72, 80, 90, 120], 0),
       cpu: num(r.cpu, -1, 5, -1), gpu: num(r.gpu, -1, 5, -1),
       texScale: +r.texScale > 0 ? num(r.texScale, 60, 150, 0) : 0,
@@ -93,7 +111,7 @@
      Widening it fits more of the scene into the frame, which reads as the camera sitting further back. */
   function fovFor(s) {
     if (s.fovCustom) return { up: s.fovUp, down: s.fovDown, inward: s.fovIn, outward: s.fovOut };
-    if (!s.pullback) return null;
+    if (!s.pullback && !s.tilt) return null;
     const long = 50 + s.pullback * 0.12;
     let w = s.width || 1024;
     const h = s.height || 1024;
@@ -102,7 +120,8 @@
     const other = ratio => Math.round(deg(Math.atan(Math.tan(rad(long)) * ratio)));
     const horizontal = w >= h ? Math.round(long) : other(w / h);
     const vertical = w >= h ? other(h / w) : Math.round(long);
-    return { up: vertical, down: vertical, inward: horizontal, outward: horizontal };
+    const edge = v => clamp(v, FOV_MIN, FOV_MAX);
+    return { up: edge(vertical + (s.tilt || 0)), down: edge(vertical - (s.tilt || 0)), inward: horizontal, outward: horizontal };
   }
 
   function fullRateValue(s) {
@@ -131,6 +150,10 @@
       ['eyeFovDown', opt(fov, fov && fov.down)],
       ['eyeFovInward', opt(fov, fov && fov.inward)],
       ['eyeFovOutward', opt(fov, fov && fov.outward)],
+      ['capture.always_up', s.horizon === 'upright' ? '1' : ''],
+      ['capture.roll_angle_stabil_params', HORIZON[s.horizon]],
+      ['capture.rotation_3_dof_stabil_params', LIVE_STAB[s.liveStab]],
+      ['capture.timestampoverlay', opt(s.timestamp, 1)],
       ['refreshRate', opt(s.refresh, s.refresh)],
       ['cpuLevel', opt(s.cpu >= 0, s.cpu)],
       ['gpuLevel', opt(s.gpu >= 0, s.gpu)],
@@ -168,7 +191,7 @@
   }
 
   const PROP_NAME = /^debug\.oculus\.[A-Za-z0-9_.]{1,64}$/;
-  const PROP_VALUE = /^[A-Za-z0-9_.\-]{0,64}$/;
+  const PROP_VALUE = /^[A-Za-z0-9_.,\-]{0,64}$/;
   const BLOCKED = ['debug.oculus.guardian_pause'];
   function validCustom(name, value) {
     return PROP_NAME.test(name) && PROP_VALUE.test(value) && !BLOCKED.includes(name);
@@ -263,7 +286,7 @@
   }
 
   const Core = {
-    DEFAULTS, PRESETS, RESOLUTIONS, STAB_LEVELS, EYE_BUFFER,
+    DEFAULTS, PRESETS, RESOLUTIONS, STAB_LEVELS, EYE_BUFFER, LIVE_STAB, HORIZON, MAX_PULLBACK, MAX_TILT, FOV_MIN, FOV_MAX,
     sanitize, fovFor, toProps, effectiveStab, mbPerMinute, minutesLeft, loadScore,
     sameSettings, validCustom, sessionFor, fullRateValue,
     FORMATS, SHAPES, EXPORT_DEFAULTS, EXPORT_PRESETS, GIF_MAX_SECONDS, sanitizeExport, exportPlan

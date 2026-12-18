@@ -288,3 +288,4 @@ td.no { color: var(--warn); }
   #top p { display: none; }
   .hero-art { min-height: 220px; }
 }
+.btn.muted { border-color: #ff4766; background: rgba(255, 71, 102, .2); color: #ff9aab; }

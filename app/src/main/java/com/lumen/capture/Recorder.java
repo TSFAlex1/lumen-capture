@@ -26,10 +26,23 @@ final class Recorder {
             + " && { echo \"name=$f\"; stat -c \"size=%s\" \"$f\"; stat -c \"mtime=%Y\" \"$f\"; echo \"now=$(date +%s)\";"
             + " echo \"head=$(od -An -v -tx1 -N 96 \"$f\" | tr -d \" \\n\")\"; }; true";
 
-    private final HeadsetLink link;
+    /** True once the camera app has logged, since {@code $m}, that it left the microphone out. */
+    private static final String MIC_LEFT_OUT = "logcat -d -T \"$m\" | grep -q \"includeMic false\"";
+    private static final String MARK = "m=$(date \"+%m-%d %H:%M:%S.000\"); ";
 
-    Recorder(HeadsetLink link) {
+    private final HeadsetLink link;
+    private final String startWithoutMic;
+
+    /** @param apk this app's own package file, from which the shell runs {@link MicFreeStart}. */
+    Recorder(HeadsetLink link, String apk) {
         this.link = link;
+        startWithoutMic = "CLASSPATH=" + apk + " app_process /system/bin " + MicFreeStart.class.getName() + " 2>&1";
+    }
+
+    /** For a countdown: nobody is waiting, so the shell does the microphone check itself. */
+    private String delayedStartWithoutMic() {
+        return MARK + "r=$(" + startWithoutMic + "); case \"$r\" in *started=true*) sleep 3; "
+                + MIC_LEFT_OUT + " || " + STOP + ";; esac";
     }
 
     private ShotStatus read() throws Exception {
@@ -81,7 +94,7 @@ final class Recorder {
         return "trap '' HUP; setsid sh -c '" + job + "' </dev/null >/dev/null 2>&1 &";
     }
 
-    JSONObject start(int delay, int duration) throws Exception {
+    JSONObject start(int delay, int duration, boolean mic) throws Exception {
         delay = Math.max(0, Math.min(60, delay));
         duration = duration <= 0 ? 0 : Math.max(5, Math.min(7200, duration));
         ShotStatus before = read();
@@ -90,19 +103,34 @@ final class Recorder {
         String claim = "setprop " + TICKET + " " + ticket + "; ";
 
         if (delay > 0) {
-            String job = "sleep " + delay + "; " + stillMine(ticket) + " || exit; " + START + "; ";
-            if (duration > 0) job += stopAfter(ticket, duration);
+            String job = "sleep " + delay + "; " + stillMine(ticket) + " || exit; "
+                    + (mic ? START : delayedStartWithoutMic()) + "; ";
+            // The microphone check has already used some of the duration.
+            if (duration > 0) job += stopAfter(ticket, mic ? duration : Math.max(3, duration - 3));
             link.shell(claim + detached(job));
             return new JSONObject().put("recording", false).put("scheduled", true);
         }
 
-        String reply = link.shell(claim + START + " 2>&1");
-        if (reply.contains("Error")) throw new IllegalStateException("The camera app refused: " + reply.trim());
+        String mark = "";
+        if (mic) {
+            String reply = link.shell(claim + START + " 2>&1");
+            if (reply.contains("Error")) throw new IllegalStateException("The camera app refused: " + reply.trim());
+        } else {
+            String reply = link.shell(claim + MARK + "echo \"$m\"; " + startWithoutMic).trim();
+            mark = reply.split("\n")[0].trim();
+            if (!reply.contains("started=true")) {
+                throw new IllegalStateException("Couldn't start without the microphone, so nothing was recorded");
+            }
+        }
         // A new video file is the proof that recording began.
         ShotStatus now = await(s -> !s.name.isEmpty() && !s.name.equals(before.name), 8000);
         if (now == null) {
             link.shell(STOP); // never leave a recording running that the app is not showing
             throw new IllegalStateException("The headset did not start recording. Check free space and battery, then try again");
+        }
+        if (!mic && !link.shell("m=\"" + mark + "\"; " + MIC_LEFT_OUT + " && echo ok").contains("ok")) {
+            link.shell(STOP);
+            throw new IllegalStateException("Couldn't confirm the microphone was off, so Lumen stopped the recording");
         }
         if (duration > 0) link.shell(detached(stopAfter(ticket, duration)));
         return json(now).put("recording", true);

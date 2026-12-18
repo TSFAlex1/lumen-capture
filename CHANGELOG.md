@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.3
+
+### Added
+- Record without your microphone: a switch on Home and beside Record. It applies to recordings started from Lumen; those clips are H.265.
+- Force upright, with lighter horizon levelling options.
+- Live stabilisation: the Quest camera's own Low, Medium and High, applied while recording.
+- Aim the recorded view up or down.
+- Timestamp overlay.
+- Always Upright and Ultra Wide presets.
+
+### Changed
+- Camera distance now goes to 250% (was 100%), and manual field of view to 80 degrees (was 70).
+
+### Fixed
+- The prompt about debugging no longer appears when wireless debugging is already on.
+
+### Not possible
+- Microphone and game volume. The headset only lets root change them.
+
 ## 1.2
 
 ### Added

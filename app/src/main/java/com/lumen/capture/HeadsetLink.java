@@ -72,9 +72,10 @@ final class HeadsetLink {
         }
         boolean self = canSelfEnable();
         if (self) {
+            boolean wasOff = Settings.Global.getInt(context.getContentResolver(), "adb_wifi_enabled", 0) != 1;
             Settings.Global.putInt(context.getContentResolver(), "adb_wifi_enabled", 1);
-            // Android may ask to allow wireless debugging on this network.
-            if (listener != null) listener.onApprovalNeeded();
+            // Android may ask to allow wireless debugging on this network, but only when turning it on.
+            if (wasOff && listener != null) listener.onApprovalNeeded();
         }
         try {
             connectWireless(key, listener, approvalTimeoutMs, self ? 20000 : 6000);

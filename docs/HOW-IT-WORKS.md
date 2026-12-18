@@ -36,6 +36,25 @@ The `debug.oculus.enableVideoCapture` property did not start a recording on the 
 
 Countdown and auto-stop run as a small job in the headset's shell, so they work while a game is in front. A "ticket" property cancels older jobs.
 
+## Camera app settings
+
+These were read from the Quest camera app (`com.oculus.metacam`) and are unofficial.
+
+| Lumen setting | Where it goes |
+|---|---|
+| Force upright | `debug.oculus.capture.always_up=1` |
+| Horizon Light / Strong | `debug.oculus.capture.roll_angle_stabil_params=10,0` / `30,0` |
+| Live stabilisation Low / Medium / High | `debug.oculus.capture.rotation_3_dof_stabil_params=50,3,3,6` / `15,2,4,10` / `6,1.5,6,17.5` |
+| Timestamp | `debug.oculus.capture.timestampoverlay=1` |
+
+The live stabilisation numbers are the ones the camera app uses for its own three levels. The `10` and `30` for horizon levelling are Lumen's choice: the app's always-up switch uses 180 in the same place. The meaning of the second number is not known, so Lumen keeps it at 0 as the app does.
+
+`START_INTERNAL_CAPTURE_TO_DISK` always records game sound and microphone together. To leave the microphone out, Lumen instead calls `startCapturingToDisk(includeMic = false, ...)` on the camera service's binder, from the headset's shell (`MicFreeStart`, run with `app_process`). The camera app then opens no microphone input at all. Such recordings come out as H.265, and are stopped the same way as any other.
+
+That call is part of the camera app's private interface, so a headset update can break it. Lumen only keeps the recording if the camera app logs that the microphone was left out, and never falls back to recording with it.
+
+Volumes are camera app preferences that only root can write (`oculuspreferences` refuses the shell user). Android's own microphone mute (`AudioManager.setMicrophoneMute`) does not work for this: the voice is still in the recording.
+
 ## Export
 
 `Exporter` decodes a clip into an OpenGL texture, then draws each frame into the encoder, scaling and cropping as asked. Audio is copied without re-encoding. GIFs use a per-frame median-cut palette with dithering (`Gif.java`).

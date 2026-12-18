@@ -37,7 +37,7 @@ final class Bridge {
     }
 
     private static final Pattern NAME = Pattern.compile("debug\\.oculus\\.[A-Za-z0-9_.]{1,64}");
-    private static final Pattern VALUE = Pattern.compile("[A-Za-z0-9_.\\-]{0,64}");
+    private static final Pattern VALUE = Pattern.compile("[A-Za-z0-9_.,\\-]{0,64}");
     private static final Pattern SUFFIX = Pattern.compile("_(stab|edit)-[A-Za-z0-9_\\-]{1,48}");
 
     private final Context context;
@@ -57,7 +57,7 @@ final class Bridge {
         this.ui = ui;
         this.link = new HeadsetLink(context);
         this.library = new ClipLibrary(context);
-        this.recorder = new Recorder(link);
+        this.recorder = new Recorder(link, context.getPackageCodePath());
         this.store = context.getSharedPreferences("lumen", Context.MODE_PRIVATE);
     }
 
@@ -130,7 +130,8 @@ final class Bridge {
             case "read":
                 return read(args.getJSONArray("names"));
             case "record":
-                return record(args.getString("action"), args.optInt("delay"), args.optInt("duration"));
+                return record(args.getString("action"), args.optInt("delay"), args.optInt("duration"),
+                        args.optBoolean("mic", true));
             case "screenshot":
                 String reply = link.shell("am startservice -n com.oculus.metacam/.capture.CaptureService -a TAKE_SCREENSHOT 2>&1");
                 if (reply.contains("Error")) throw new IllegalStateException("This headset did not accept the screenshot request");
@@ -240,9 +241,9 @@ final class Bridge {
         return out;
     }
 
-    private JSONObject record(String action, int delay, int duration) throws Exception {
+    private JSONObject record(String action, int delay, int duration, boolean mic) throws Exception {
         switch (action) {
-            case "start": return recorder.start(delay, duration);
+            case "start": return recorder.start(delay, duration, mic);
             case "stop": return recorder.stop();
             case "status": return recorder.status();
             default: throw new IllegalArgumentException("Unknown record action");
