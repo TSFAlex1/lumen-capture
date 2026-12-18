@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Download Lumen Capture for Quest 3 and 3S</title>
+<meta name="description" content="A free, open-source recording studio that runs on your Quest 3 or 3S. Presets, live stabilisation, mic off, export.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Lumen Capture for Quest 3 and 3S">
+<meta property="og:description" content="Record it your way. Free and open source.">
+<meta property="og:url" content="https://tsfalex1.github.io/lumen-capture/">
+<meta property="og:image" content="https://tsfalex1.github.io/lumen-capture/social.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<style>
+:root {
+  --bg: #080a12; --panel: #10131f; --line: rgba(160,170,255,.16); --text: #f1f3ff; --dim: #a8afd0;
+  --accent: #8b7bff; --accent-2: #3fd8ff; --rec: #ff4766; --warn: #ffc457;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  background:
+    radial-gradient(900px 600px at 100% 0, rgba(63,216,255,.16), transparent 65%),
+    radial-gradient(900px 800px at 0 30%, rgba(139,123,255,.18), transparent 65%),
+    var(--bg);
+  color: var(--text); font: 17px/1.6 "Segoe UI", Roboto, system-ui, sans-serif;
+}
+a { color: var(--accent-2); }
+a:focus-visible, summary:focus-visible { outline: 3px solid var(--accent-2); outline-offset: 3px; }
+.wrap { width: min(1040px, 100% - 40px); margin: 0 auto; }
+header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 22px 0; }
+.brand { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 20px; }
+.brand img { width: 40px; height: 40px; }
+header a.gh { color: var(--dim); text-decoration: none; }
+.hero { text-align: center; padding: 48px 0 30px; }
+.tag { display: inline-block; border: 1px solid var(--line); border-radius: 40px; padding: 4px 18px; font-size: 14px; letter-spacing: 2px; color: var(--dim); }
+h1 { font-size: clamp(46px, 9vw, 92px); line-height: 1.02; letter-spacing: -2px; margin: 20px 0 16px; }
+h1 span { display: inline-block; background: linear-gradient(100deg, #9d8fff, #3fd8ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.lead { color: var(--dim); font-size: 20px; max-width: 620px; margin: 0 auto 30px; }
+.button {
+  display: inline-flex; align-items: center; gap: 14px; min-height: 68px; padding: 0 38px; border-radius: 20px;
+  background: linear-gradient(120deg, #e8274a, #e2552f); color: #fff; font-size: 23px; font-weight: 700; text-decoration: none;
+  box-shadow: 0 16px 46px rgba(255,71,102,.4); transition: transform .15s;
+}
+.button:hover { transform: translateY(-2px); }
+.button i { width: 16px; height: 16px; border-radius: 50%; background: #fff; }
+.meta { color: var(--dim); font-size: 14px; margin-top: 14px; }
+.shot { display: block; width: 100%; height: auto; border-radius: 18px; border: 1px solid var(--line); box-shadow: 0 30px 80px rgba(0,0,0,.6); }
+.hero .shot { margin-top: 44px; }
+section { padding: 46px 0 0; }
+h2 { font-size: 32px; line-height: 1.2; margin-bottom: 20px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 22px; }
+.card h3 { font-size: 19px; margin-bottom: 4px; }
+.card p { color: var(--dim); font-size: 16px; }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 16px; }
+@media (max-width: 460px) { .two { grid-template-columns: 1fr; } }
+ol.steps { list-style: none; counter-reset: step; display: grid; gap: 12px; }
+ol.steps > li { counter-increment: step; position: relative; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px 18px 72px; }
+ol.steps > li::before {
+  content: counter(step); position: absolute; left: 20px; top: 18px; width: 34px; height: 34px; border-radius: 50%;
+  display: grid; place-items: center; background: linear-gradient(120deg, #8b7bff, #3fd8ff); color: #0b0c16; font-weight: 800;
+}
+ol.steps ul { margin: 6px 0 0 20px; color: var(--dim); }
+.note { border-left: 3px solid var(--warn); background: rgba(255,196,87,.08); border-radius: 0 12px 12px 0; padding: 14px 18px; margin-top: 16px; }
+details { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 16px 20px; margin-top: 14px; }
+summary { cursor: pointer; font-weight: 600; }
+details p, details li { color: var(--dim); }
+details ol { margin: 10px 0 0 20px; }
+pre { background: #05060c; border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; margin-top: 10px; overflow-x: auto; font-size: 14px; }
+code { font-family: Consolas, "Roboto Mono", monospace; }
+footer { border-top: 1px solid var(--line); margin-top: 60px; padding: 24px 0 40px; color: var(--dim); font-size: 14px; }
+footer p + p { margin-top: 8px; }
+.again { text-align: center; padding-top: 56px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand"><img src="logo.svg" alt="">Lumen Capture</div>
+    <a class="gh" href="https://github.com/TSFAlex1/lumen-capture">View on GitHub</a>
+  </header>
+
+  <main>
+    <div class="hero">
+      <span class="tag">QUEST 3 · 3S</span>
+      <h1>Record it <span>your way.</span></h1>
+      <p class="lead">A recording studio that runs on your headset. Pick a preset, press record, then export your clip.</p>
+      <a class="button" href="https://github.com/TSFAlex1/lumen-capture/releases/latest/download/Lumen.apk"><i></i>Download Lumen.apk</a>
+      <p class="meta">Free and open source · Under 1 MB · Needs Developer Mode</p>
+      <img class="shot" src="screenshots/home.png" width="1920" height="1200" alt="Lumen Capture home screen with the record button and Beat Saber preset">
+    </div>
+
+    <section aria-labelledby="what">
+      <h2 id="what">What you get</h2>
+      <div class="grid">
+        <div class="card"><h3>One-press presets</h3><p>Balanced, Performance, Quality, Beat Saber and more, plus your own.</p></div>
+        <div class="card"><h3>Live stabilisation</h3><p>Choose Low, Medium or High, and level out sideways head tilt.</p></div>
+        <div class="card"><h3>Mic off when you want</h3><p>Record game sound without your voice.</p></div>
+        <div class="card"><h3>Export options</h3><p>MP4, GIF or sound only, with resize, crop and trim.</p></div>
+        <div class="card"><h3>Countdown and auto-stop</h3><p>Both keep working while you play.</p></div>
+        <div class="card"><h3>Private</h3><p>No accounts, no analytics. Nothing leaves the headset.</p></div>
+      </div>
+    </section>
+
+    <section aria-labelledby="install">
+      <h2 id="install">Install it</h2>
+      <ol class="steps">
+        <li>Turn on <b>Developer Mode</b> in the Meta Horizon phone app.</li>
+        <li>Open this page in the headset's browser and download <b>Lumen.apk</b>.</li>
+        <li>Install it with a file manager that can install APKs.</li>
+        <li>Open <b>Lumen Capture</b> under <i>Unknown sources</i>, then go to <b>Setup</b>:
+          <ul>
+            <li>Press <b>Open developer settings</b>, switch on <b>Wireless debugging</b> and allow your Wi-Fi.</li>
+            <li>Choose <b>Pair device with pairing code</b> and leave that window open next to Lumen.</li>
+            <li>Type the six digits into Lumen and press <b>Pair</b>.</li>
+          </ul>
+        </li>
+      </ol>
+      <p class="note">Installing and pairing without a computer has not been confirmed on a Quest yet. If it does not work for you, use the computer method below.</p>
+      <details>
+        <summary>Install from a computer instead</summary>
+        <ol>
+          <li>Get <code>adb</code> from <a href="https://developer.android.com/tools/releases/platform-tools">Android platform-tools</a> or Meta Quest Developer Hub.</li>
+          <li>Put <a href="https://github.com/TSFAlex1/lumen-capture/releases/latest/download/Lumen.apk">Lumen.apk</a> and <a href="https://github.com/TSFAlex1/lumen-capture/releases/latest/download/install.ps1">install.ps1</a> in one folder.</li>
+          <li>Plug in the headset and accept the USB debugging prompt.</li>
+          <li>On Windows, run this in PowerShell from that folder:
+            <pre><code>powershell -ExecutionPolicy Bypass -File .\install.ps1</code></pre>
+          </li>
+        </ol>
+        <p style="margin-top:10px">macOS and Linux commands are in the <a href="https://github.com/TSFAlex1/lumen-capture#install">README</a>.</p>
+      </details>
+      <details>
+        <summary>Is it safe?</summary>
+        <p>Lumen controls the headset through Android's debugging service, which is powerful. Pairing leaves wireless debugging switched on so Lumen can reconnect, and the computer install also opens port 5555 until the next restart. Avoid public Wi-Fi, or press <b>Disconnect</b> in Setup to close both.</p>
+        <p style="margin-top:10px">The code is open, and you can check your download against <a href="https://github.com/TSFAlex1/lumen-capture/releases/latest/download/SHA256SUMS.txt">SHA256SUMS.txt</a>.</p>
+      </details>
+    </section>
+
+    <section aria-labelledby="look">
+      <h2 id="look">Take a look</h2>
+      <div class="two">
+        <img class="shot" src="screenshots/presets.png" width="1920" height="1200" alt="Presets page">
+        <img class="shot" src="screenshots/camera.png" width="1920" height="1200" alt="Camera settings page">
+        <img class="shot" src="screenshots/export.png" width="1920" height="1200" alt="Export settings">
+        <img class="shot" src="screenshots/library.png" width="1920" height="1200" alt="Clip library">
+      </div>
+      <p class="meta">Screenshots are rendered from the app's interface with sample data.</p>
+    </section>
+
+    <div class="again">
+      <a class="button" href="https://github.com/TSFAlex1/lumen-capture/releases/latest/download/Lumen.apk"><i></i>Download Lumen.apk</a>
+      <p class="meta"><a href="https://github.com/TSFAlex1/lumen-capture/releases/latest">Release notes and other files</a></p>
+    </div>
+  </main>
+
+  <footer>
+    <p>Recording uses unofficial commands of the headset's camera app, so a system update could break it.</p>
+    <p>MIT licence. Lumen Capture is an independent project, not affiliated with or endorsed by Meta or Beat Games. Meta Quest and Beat Saber are trademarks of their owners.</p>
+  </footer>
+</div>
+</body>
+</html>
