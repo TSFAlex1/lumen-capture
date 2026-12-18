@@ -71,6 +71,7 @@
     if (method === 'state') return Promise.resolve(state());
     if (method === 'connect') { previewConnected = true; return Promise.resolve(state()); }
     if (method === 'disconnect') { previewConnected = false; return Promise.resolve(state()); }
+    if (method === 'pair') { previewConnected = true; return Promise.resolve(state()); }
     if (method === 'apply') return Promise.resolve(args.props.map(([name, want]) => ({ name, want, got: want, ok: true })));
     if (method === 'read') return Promise.resolve(Object.fromEntries(args.names.map(n => [n, ''])));
     if (method === 'library') return Promise.resolve(previewClips());
@@ -108,7 +109,7 @@
   }
 
   const S = loadState();
-  const R = { page: 'home', status: { connected: false }, applied: '', results: [], clips: null, thumbs: {}, render: null, busy: false, live: {}, recordBusy: '', visible: true, sheet: null };
+  const R = { page: 'home', status: { connected: false }, applied: '', results: [], clips: null, thumbs: {}, render: null, busy: false, live: {}, recordBusy: '', visible: true, sheet: null, pair: { code: '', port: '' } };
 
   function save() {
     const json = JSON.stringify(S);
@@ -363,18 +364,26 @@
       ${card(st.connected ? 'Connected' : 'Not connected', st.connected ? `Using ${esc(st.transport)}` : 'Lumen talks to the headset\'s own debugging service', '',
         `<div class="row">${st.connected
           ? '<button class="btn" data-action="disconnect">Disconnect and turn wireless debugging off</button>'
-          : `<button class="btn primary" data-action="connect" ${R.busy ? 'disabled' : ''}>${R.busy ? 'Connecting…' : 'Connect'}</button><button class="btn" data-action="settings" data-value="developer">Developer settings</button>`}</div>
-         <div class="note">When the headset asks to allow debugging, tick “Always allow” and accept.</div>`)}
+          : `<button class="btn primary" data-action="connect" ${R.busy ? 'disabled' : ''}>${R.busy ? 'Connecting…' : 'Connect'}</button>`}</div>
+         <div class="note">If the headset asks to allow debugging, tick “Always allow” and accept.</div>`)}
       ${card('On start-up', 'Headset overrides are forgotten after a restart', '',
         `<div class="row spread"><span>Re-apply my settings when Lumen opens</span><button class="toggle ${S.prefs.applyOnLaunch ? 'on' : ''}" data-action="prefToggle" data-key="applyOnLaunch" aria-label="Re-apply on launch"></button></div>
          <div class="row spread" style="margin-top:14px"><span>Apply each change straight away</span><button class="toggle ${S.prefs.instant ? 'on' : ''}" data-action="prefToggle" data-key="instant" aria-label="Apply instantly"></button></div>`)}
-      ${card('First-time setup', 'Needs a computer once. Full instructions are in the README', '',
-        `<ol class="steps">
-          <li><div>Turn on Developer Mode<span>In the Meta Horizon phone app, under your headset's settings.</span></div></li>
-          <li><div>Plug the headset into a computer<span>Accept the USB debugging prompt inside the headset.</span></div></li>
-          <li><div>Run the install script<span><code>tools\\install.ps1</code> installs Lumen and opens the connection.</span></div></li>
-          <li><div>Press Connect<span>After a restart, keep Wi-Fi on and press Connect again. If that fails, re-run the script.</span></div></li>
-        </ol>`, 'wide')}
+      ${st.connected
+        ? card('Set up', 'Nothing else to do', '', '<div class="note">After a restart, keep Wi-Fi on and open Lumen. It turns wireless debugging back on and reconnects by itself.</div>', 'wide')
+        : card('Pair this headset', 'Once, with no computer. Developer Mode must be on (Meta Horizon phone app, headset settings)', '',
+          `<ol class="steps">
+            <li><div>Open developer settings<span>Press the button below. It opens Android's developer page next to Lumen.</span></div></li>
+            <li><div>Scroll down to “Wireless debugging” and switch it on<span>When asked, tick “Always allow on this network”.</span></div></li>
+            <li><div>Choose “Pair device with pairing code”<span>Leave that window open: the code stops working when it closes.</span></div></li>
+            <li><div>Type its six digits here and press Pair<span>Lumen finds the port by itself. Only fill it in if it says it can't.</span></div></li>
+          </ol>
+          <div class="row pair-row">
+            <button class="btn" data-action="settings" data-value="developer">Open developer settings</button>
+            <input class="field code" data-pair="code" inputmode="numeric" maxlength="6" placeholder="6-digit code" aria-label="Pairing code" value="${esc(R.pair.code)}">
+            <input class="field num" data-pair="port" inputmode="numeric" maxlength="5" placeholder="Port (auto)" aria-label="Pairing port, optional" value="${esc(R.pair.port)}">
+            <button class="btn primary" data-action="pair" ${R.busy ? 'disabled' : ''}>${R.busy ? 'Working…' : 'Pair'}</button>
+          </div>`, 'wide')}
     </div>`;
   };
 
@@ -496,6 +505,28 @@
     } catch (e) {
       toast(e.message, true);
       return false;
+    } finally {
+      R.busy = false;
+      render();
+    }
+  }
+
+  async function pair() {
+    if (R.busy) return;
+    const code = R.pair.code.trim(), port = R.pair.port.trim();
+    if (!/^\d{6}$/.test(code)) return toast('Type the six digits from the pairing window', true);
+    if (port && !(/^\d+$/.test(port) && +port > 0 && +port < 65536)) return toast('That port is not a number from 1 to 65535', true);
+    R.busy = true;
+    render();
+    try {
+      R.status = await call('pair', { code, port: +port || 0 });
+      R.pair = { code: '', port: '' };
+      await syncWithHeadset();
+      toast('Paired and connected');
+      if (R.status.mediaAccess) loadLibrary();
+    } catch (e) {
+      toast(e.message, true);
+      await refreshStatus();
     } finally {
       R.busy = false;
       render();
@@ -728,6 +759,7 @@
       render();
     },
     connect,
+    pair,
     async disconnect() {
       R.status = await call('disconnect');
       R.applied = '';
@@ -854,6 +886,7 @@
   });
   document.addEventListener('input', e => {
     const el = e.target;
+    if (el.dataset.pair) R.pair[el.dataset.pair] = el.value;
     if (el.type !== 'range') return;
     if (el.dataset.trim && R.sheet) {
       const key = el.dataset.trim, total = +el.max, trim = R.sheet.trim;

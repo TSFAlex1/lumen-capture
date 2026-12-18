@@ -17,3 +17,9 @@ javac -encoding utf-8 -d $out "$studio/Gif.java" "$studio/ShotStatus.java" "$roo
 if ($LASTEXITCODE -ne 0) { throw 'Could not compile the studio test' }
 java -cp $out StudioTest
 if ($LASTEXITCODE -ne 0) { throw 'Studio tests failed' }
+
+$adb = "$root/app/src/main/java/com/lumen/capture/adb"
+javac -encoding utf-8 -d $out "$adb/AdbClient.java" "$adb/AdbKey.java" "$adb/Tls13.java" "$adb/Spake2.java" "$adb/Pairing.java" "$root/tests/PairingTest.java"
+if ($LASTEXITCODE -ne 0) { throw 'Could not compile the pairing test' }
+java -cp $out com.lumen.capture.adb.PairingTest
+if ($LASTEXITCODE -ne 0) { throw 'Pairing tests failed' }

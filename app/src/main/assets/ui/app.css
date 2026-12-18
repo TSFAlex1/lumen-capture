@@ -139,6 +139,9 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 30px;
 .value small { font-size: 13px; font-weight: 500; color: var(--dim); margin-left: 5px; letter-spacing: 0; }
 .field { background: #0c0f1b; border: 1px solid var(--line); border-radius: 12px; min-height: 46px; padding: 0 14px; min-width: 0; user-select: text; }
 .field.num { width: 112px; }
+.field.code { width: 200px; font-size: 22px; font-weight: 800; letter-spacing: .18em; }
+.field.code::placeholder { font-size: 14px; font-weight: 400; letter-spacing: 0; }
+.pair-row { margin-top: 18px; flex-wrap: wrap; }
 .toggle { width: 58px; height: 34px; border-radius: 20px; background: #0a0d18; border: 1px solid var(--line-2); position: relative; flex: none; }
 .toggle::after { content: ""; position: absolute; top: 4px; left: 4px; width: 24px; height: 24px; border-radius: 50%; background: var(--dim); transition: transform .15s; }
 .toggle.on { background: var(--grad); border-color: transparent; }

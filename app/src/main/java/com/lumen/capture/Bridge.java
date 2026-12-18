@@ -1,5 +1,6 @@
 package com.lumen.capture;
 
+import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -81,7 +82,8 @@ final class Bridge {
     @JavascriptInterface
     public void call(final int id, final String method, final String argsJson) {
         ExecutorService queue = method.equals("export") ? studio
-                : method.equals("library") || method.equals("thumbnail") || method.equals("state") ? media
+                : method.equals("library") || method.equals("thumbnail") || method.equals("state")
+                        || method.equals("openSettings") ? media // never wait behind a slow connect
                 : commands;
         if (method.equals("cancelExport")) {
             cancelRender.set(true);
@@ -112,6 +114,14 @@ final class Bridge {
             case "connect":
                 link.connect(() -> ui.run("window.__lumenEvent('approval', {})"), 60000);
                 return state();
+            case "pair": {
+                String code = args.getString("code");
+                int port = args.optInt("port");
+                if (!code.matches("\\d{6}")) throw new IllegalArgumentException("The pairing code is six digits");
+                if (port < 0 || port > 65535) throw new IllegalArgumentException("That port is not valid");
+                link.pair(code, port);
+                return state();
+            }
             case "disconnect":
                 link.disable();
                 return state();
@@ -126,8 +136,7 @@ final class Bridge {
                 if (reply.contains("Error")) throw new IllegalStateException("This headset did not accept the screenshot request");
                 return new JSONObject();
             case "openSettings":
-                context.startActivity(new Intent(settingsAction(args.getString("page")))
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                openSettings(args.getString("page"));
                 return new JSONObject();
             case "mediaAccess":
                 ui.requestMediaAccess();
@@ -146,12 +155,23 @@ final class Bridge {
         }
     }
 
-    private static String settingsAction(String page) {
-        switch (page) {
-            case "developer": return Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS;
-            case "wifi": return Settings.ACTION_WIFI_SETTINGS;
-            default: return Settings.ACTION_SETTINGS;
+    private void openSettings(String page) {
+        if (page.equals("developer")) {
+            // Android's own developer page has Wireless debugging; Meta's panel does not link to it.
+            try {
+                context.startActivity(new Intent()
+                        .setClassName("com.android.settings",
+                                "com.android.settings.Settings$DevelopmentSettingsDashboardActivity")
+                        .putExtra(":settings:fragment_args_key", "toggle_adb_wireless")
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                return;
+            } catch (ActivityNotFoundException | SecurityException e) {
+                Log.w("Lumen", "Developer page unavailable", e);
+            }
         }
+        String action = page.equals("developer") ? Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS
+                : page.equals("wifi") ? Settings.ACTION_WIFI_SETTINGS : Settings.ACTION_SETTINGS;
+        context.startActivity(new Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
     }
 
     private JSONObject state() throws JSONException {

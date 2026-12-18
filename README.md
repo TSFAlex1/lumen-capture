@@ -41,11 +41,22 @@ Set up the recorder, pick a preset, press record, then export in the format you 
 
 ## Install
 
-You need a computer **once**, with `adb` ([Android platform-tools](https://developer.android.com/tools/releases/platform-tools) or Meta Quest Developer Hub).
+No computer is needed.
 
 1. Turn on **Developer Mode** in the Meta Horizon phone app.
-2. Plug the headset into the computer and accept the USB debugging prompt inside the headset.
-3. Download `Lumen.apk` and `install.ps1` from the [latest release](https://github.com/TSFAlex1/lumen-capture/releases/latest) into the same folder.
+2. In the headset's browser, download `Lumen.apk` from the [latest release](https://github.com/TSFAlex1/lumen-capture/releases/latest).
+3. Install it with a file manager that can install APKs.
+4. Open **Lumen Capture** (under *Unknown sources*) and go to **Setup**:
+   1. Press **Open developer settings** and scroll to **Wireless debugging**. Switch it on and allow your Wi-Fi network.
+   2. Choose **Pair device with pairing code** and leave that window open next to Lumen.
+   3. Type the six digits into Lumen and press **Pair**.
+
+You do this once. After a restart, keep Wi-Fi on and open Lumen: it switches wireless debugging back on and reconnects.
+
+<details>
+<summary><b>Install from a computer instead</b></summary>
+
+With `adb` ([Android platform-tools](https://developer.android.com/tools/releases/platform-tools) or Meta Quest Developer Hub), plug in the headset, accept the USB debugging prompt, and put `Lumen.apk` and `install.ps1` from the release in one folder.
 
 **Windows** (PowerShell, in that folder):
 
@@ -62,10 +73,9 @@ adb shell pm grant com.lumen.capture android.permission.READ_MEDIA_VIDEO
 adb tcpip 5555
 ```
 
-4. Open **Lumen Capture** from the app library (under *Unknown sources*). When asked to allow debugging, tick **Always allow** and accept.
+Then open Lumen. When asked to allow debugging, tick **Always allow** and accept.
 
-> [!NOTE]
-> Installing only the APK (for example with a store-style sideloader) is not enough. Lumen needs the permissions and connection set up above.
+</details>
 
 ## Using it
 
@@ -110,7 +120,9 @@ Video goes to `Movies/Lumen`, GIFs to `Pictures/Lumen` and sound to `Music/Lumen
 
 On a Quest 3: recording, stopping, countdown with auto-stop, 1080p at 30 and 60 fps, and every export format.
 
-**Not yet confirmed on a headset:** the other sizes and frame rates, recorded eye, camera distance, the performance settings, and Quest 3S. [Reports are welcome](https://github.com/TSFAlex1/lumen-capture/issues).
+Pairing with a code was tested end to end on an Android 16 emulator, and the wireless connection on a Quest 3.
+
+**Not yet confirmed on a headset:** typing the pairing code on a Quest, installing without a computer, the other sizes and frame rates, recorded eye, camera distance, the performance settings, and Quest 3S. [Reports are welcome](https://github.com/TSFAlex1/lumen-capture/issues).
 
 - Settings marked **Meta documented** are in Meta's developer documentation. **Community** ones are unofficial and may do nothing on your system version.
 - The Library shows what you asked for next to what each file actually is.
@@ -121,7 +133,9 @@ On a Quest 3: recording, stopping, countdown with auto-stop, 1080p at 30 and 60 
 
 | Problem | Try |
 |---|---|
-| Not connected after a restart | Keep Wi-Fi on and press **Connect**. If that fails, run the install step again. |
+| Not connected after a restart | Keep Wi-Fi on and press **Connect**. If that fails, pair again in Setup. |
+| "Couldn't find the pairing window" | Keep the pairing window open while you press **Pair**, or type the port it shows next to the code. |
+| "That code did not match" | The code changes each time the window opens. Use the one on screen now. |
 | Settings reset after a restart | The headset clears them. Press **Apply**, or turn on *Re-apply my settings* in Setup. |
 | "The headset did not start recording" | Check free space and battery. Some apps block recording. |
 | A setting "did not stick" | Your system version may not allow it. The Advanced page shows which one. |
@@ -129,9 +143,9 @@ On a Quest 3: recording, stopping, countdown with auto-stop, 1080p at 30 and 60 
 
 ## Security
 
-Lumen controls the headset through Android's debugging service, which is powerful. Installing opens port **5555** on your Wi-Fi until the next restart, and reconnecting turns wireless debugging on. Only keys you have approved can connect. **Avoid public Wi-Fi**, or use *Disconnect* in Setup to close both.
+Lumen controls the headset through Android's debugging service, which is powerful. Pairing lets Lumen use **wireless debugging**, and it stays switched on so Lumen can reconnect. Only paired or approved devices can connect. The computer install also opens port **5555** until the next restart. **Avoid public Wi-Fi**, or use *Disconnect* in Setup to close both.
 
-The app itself only opens a connection to `127.0.0.1` (the headset). See [how it works](docs/HOW-IT-WORKS.md).
+The app only connects to `127.0.0.1` (the headset itself) and uses local network discovery to find the port. It collects nothing. See [how it works](docs/HOW-IT-WORKS.md).
 
 ## Build from source
 

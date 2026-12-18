@@ -10,34 +10,42 @@ import android.util.Log;
 
 import com.lumen.capture.adb.AdbClient;
 import com.lumen.capture.adb.AdbKey;
+import com.lumen.capture.adb.Pairing;
 
 import java.io.File;
 import java.io.IOException;
+import java.net.NetworkInterface;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 
 /**
  * Keeps one ADB connection to the headset itself.
- * First choice is the classic port (opened once from a computer). After a reboot it turns
- * wireless debugging on itself and finds the random TLS port over mDNS.
+ * It uses wireless debugging, found by mDNS, after being paired once with the code from the
+ * headset's settings. The classic port 5555 still works if a computer opened it.
  */
 final class HeadsetLink {
     private static final String TAG = "Lumen";
-    private static final String SERVICE = "_adb-tls-connect._tcp";
+    private static final String CONNECT = "_adb-tls-connect._tcp";
+    private static final String PAIRING = "_adb-tls-pairing._tcp";
+
+    private interface Attempt {
+        void run(int port) throws Exception;
+    }
 
     private final Context context;
-    private AdbClient client;
+    private volatile AdbClient client; // volatile: status reads must not wait for a slow connect
 
     HeadsetLink(Context context) {
         this.context = context;
     }
 
-    synchronized boolean isConnected() {
+    boolean isConnected() {
         return client != null;
     }
 
-    synchronized String transport() {
-        return client == null ? "" : client.isTls() ? "Wireless debugging" : "ADB port 5555";
+    String transport() {
+        AdbClient current = client;
+        return current == null ? "" : current.isTls() ? "Wireless debugging" : "ADB port 5555";
     }
 
     boolean canSelfEnable() {
@@ -55,26 +63,61 @@ final class HeadsetLink {
                 drop();
             }
         }
-        AdbKey key = AdbKey.loadOrCreate(new File(context.getFilesDir(), "adbkey.pk8"));
-        Exception classic;
+        AdbKey key = key();
         try {
             adopt(AdbClient.connect(5555, key, listener, approvalTimeoutMs));
             return;
         } catch (Exception e) {
-            classic = e;
             Log.i(TAG, "Port 5555 unavailable: " + e.getMessage());
         }
-        if (!canSelfEnable()) {
-            throw new IOException("Not set up yet. Connect the headset to a computer and run the install script once."
-                    + " (" + classic.getMessage() + ")");
+        boolean self = canSelfEnable();
+        if (self) {
+            Settings.Global.putInt(context.getContentResolver(), "adb_wifi_enabled", 1);
+            // Android may ask to allow wireless debugging on this network.
+            if (listener != null) listener.onApprovalNeeded();
         }
-        Settings.Global.putInt(context.getContentResolver(), "adb_wifi_enabled", 1);
-        // Android may ask to allow wireless debugging on this network.
-        if (listener != null) listener.onApprovalNeeded();
-        connectWireless(key, listener, approvalTimeoutMs);
+        try {
+            connectWireless(key, listener, approvalTimeoutMs, self ? 20000 : 6000);
+        } catch (IOException e) {
+            throw new IOException(self
+                    ? "Wireless debugging did not answer. Check Wi-Fi is on, allow any network prompt and try again."
+                    : "Not set up yet. Open Setup and pair Lumen with the headset.", e);
+        }
     }
 
-    void connectWireless(AdbKey key, AdbClient.Listener listener, int approvalTimeoutMs) throws Exception {
+    /**
+     * Pairs with the code shown under Wireless debugging, then connects. A port of 0 means
+     * find the pairing window over mDNS.
+     */
+    synchronized void pair(String code, int port) throws Exception {
+        AdbKey key = key();
+        if (port > 0) {
+            Pairing.pair("127.0.0.1", port, code, key);
+        } else {
+            discover(PAIRING, 8000, found -> Pairing.pair("127.0.0.1", found, code, key),
+                    "Couldn't find the pairing window. Keep \"Pair device with pairing code\" open,"
+                            + " or type the port it shows.");
+        }
+        drop();
+        try {
+            connectWireless(key, null, 4000, 15000);
+        } catch (IOException e) {
+            throw new IOException("Paired, but the connection did not open yet. Press Connect.", e);
+        }
+    }
+
+    private AdbKey key() throws Exception {
+        return AdbKey.loadOrCreate(new File(context.getFilesDir(), "adbkey.pk8"));
+    }
+
+    void connectWireless(AdbKey key, AdbClient.Listener listener, int approvalTimeoutMs, int searchMs)
+            throws Exception {
+        discover(CONNECT, searchMs, port -> adopt(AdbClient.connect(port, key, listener, approvalTimeoutMs)),
+                "Wireless debugging did not answer");
+    }
+
+    /** Tries each port this headset advertises for a service until one works. */
+    private void discover(String service, int timeoutMs, Attempt attempt, String notFound) throws Exception {
         NsdManager nsd = (NsdManager) context.getSystemService(Context.NSD_SERVICE);
         final LinkedBlockingQueue<NsdServiceInfo> found = new LinkedBlockingQueue<>();
         NsdManager.DiscoveryListener discovery = new NsdManager.DiscoveryListener() {
@@ -85,46 +128,51 @@ final class HeadsetLink {
             @Override public void onStartDiscoveryFailed(String type, int code) { Log.w(TAG, "mDNS start failed " + code); }
             @Override public void onStopDiscoveryFailed(String type, int code) { }
         };
-        nsd.discoverServices(SERVICE, NsdManager.PROTOCOL_DNS_SD, discovery);
+        nsd.discoverServices(service, NsdManager.PROTOCOL_DNS_SD, discovery);
         Exception last = null;
         try {
-            long deadline = System.currentTimeMillis() + 20000;
+            long deadline = System.currentTimeMillis() + timeoutMs;
             while (System.currentTimeMillis() < deadline) {
-                NsdServiceInfo info = found.poll(1, TimeUnit.SECONDS);
+                NsdServiceInfo info = found.poll(500, TimeUnit.MILLISECONDS);
                 if (info == null) continue;
-                int port = resolvePort(nsd, info);
+                int port = resolveOwnPort(nsd, info);
                 if (port <= 0) continue;
                 try {
-                    adopt(AdbClient.connect(port, key, listener, approvalTimeoutMs));
+                    attempt.run(port);
                     return;
                 } catch (Exception e) {
-                    last = e; // may be another device on the network
+                    Log.i(TAG, service + " on " + port + " failed: " + e.getMessage());
+                    last = e;
                 }
             }
         } finally {
             nsd.stopServiceDiscovery(discovery);
         }
-        throw new IOException("Wireless debugging did not answer. Check Wi-Fi is on, allow any network prompt and try again,"
-                + " or run the install script."
-                + (last == null ? "" : " (" + last.getMessage() + ")"));
+        // A real refusal (such as a wrong code) says more than "not found".
+        if (last != null) throw last;
+        throw new IOException(notFound);
     }
 
+    /** The advertised port, or -1 when it belongs to another device on the network. */
     @SuppressWarnings("deprecation")
-    private int resolvePort(NsdManager nsd, NsdServiceInfo info) throws InterruptedException {
-        final LinkedBlockingQueue<Integer> port = new LinkedBlockingQueue<>();
+    private int resolveOwnPort(NsdManager nsd, NsdServiceInfo info) throws Exception {
+        final LinkedBlockingQueue<NsdServiceInfo> resolved = new LinkedBlockingQueue<>();
+        final NsdServiceInfo failed = new NsdServiceInfo();
         nsd.resolveService(info, new NsdManager.ResolveListener() {
-            @Override public void onResolveFailed(NsdServiceInfo i, int code) { port.offer(-1); }
-            @Override public void onServiceResolved(NsdServiceInfo i) { port.offer(i.getPort()); }
+            @Override public void onResolveFailed(NsdServiceInfo i, int code) { resolved.offer(failed); }
+            @Override public void onServiceResolved(NsdServiceInfo i) { resolved.offer(i); }
         });
-        Integer value = port.poll(4, TimeUnit.SECONDS);
-        return value == null ? -1 : value;
+        NsdServiceInfo value = resolved.poll(4, TimeUnit.SECONDS);
+        if (value == null || value.getHost() == null) return -1;
+        return NetworkInterface.getByInetAddress(value.getHost()) == null ? -1 : value.getPort();
     }
 
     private void adopt(AdbClient connected) throws IOException {
         client = connected;
-        // Lets the app re-open the connection after a reboot without a computer.
+        // Lets the app re-open the connection after a reboot without a computer, and read recordings.
         if (!canSelfEnable()) {
-            client.shell("pm grant " + context.getPackageName() + " android.permission.WRITE_SECURE_SETTINGS");
+            String self = "pm grant " + context.getPackageName() + " android.permission.";
+            client.shell(self + "WRITE_SECURE_SETTINGS; " + self + "READ_MEDIA_VIDEO");
         }
     }
 

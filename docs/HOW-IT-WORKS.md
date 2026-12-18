@@ -12,7 +12,17 @@ Lumen is a small native Android app with no third-party libraries. The interface
 
 ## Connection
 
-Ordinary apps cannot change recording settings, but the headset's shell can. Lumen includes a minimal ADB client and connects to the headset from the headset: first on port 5555, then through Android's wireless debugging (found with mDNS, over TLS). The page can only send property names under `debug.oculus.*` and simple values, which are validated in `Bridge.java`.
+Ordinary apps cannot change recording settings, but the headset's shell can. Lumen includes a minimal ADB client and connects to the headset from the headset: on port 5555 if a computer opened it, otherwise through Android's wireless debugging (found with mDNS, over TLS). The page can only send property names under `debug.oculus.*` and simple values, which are validated in `Bridge.java`.
+
+## Pairing
+
+Wireless debugging only accepts keys it knows. "Pair device with pairing code" is how Lumen's key gets added without a computer (`Pairing.java`):
+
+1. Lumen opens a TLS 1.3 connection to the pairing port.
+2. Both sides run SPAKE2, using the six digits plus keying material exported from that TLS session as the password (`Spake2.java`).
+3. With the resulting key they swap encrypted identities, and the headset remembers Lumen's public key.
+
+Android gives apps no way to export TLS keying material, so `Tls13.java` is a small TLS client used only for pairing. Once connected, Lumen grants itself the two permissions it needs.
 
 ## Recording
 

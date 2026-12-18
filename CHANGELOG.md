@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.2
+
+### Added
+- Set up without a computer: pair with the code from Wireless debugging on the Setup page.
+- After pairing, Lumen grants its own permissions and reconnects over wireless debugging.
+
+### Fixed
+- Opening settings no longer waits for a connection attempt to finish.
+
 ## 1.1
 
 ### Fixed

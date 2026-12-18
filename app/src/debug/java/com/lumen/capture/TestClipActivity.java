@@ -44,7 +44,7 @@ public final class TestClipActivity extends Activity {
     private void wireless() throws Exception {
         HeadsetLink link = new HeadsetLink(getApplicationContext());
         com.lumen.capture.adb.AdbKey key = com.lumen.capture.adb.AdbKey.loadOrCreate(new File(getFilesDir(), "adbkey.pk8"));
-        link.connectWireless(key, null, 8000);
+        link.connectWireless(key, null, 8000, 8000);
         Log.i("LumenTest", "wireless transport=" + link.transport() + " reply=" + link.shell("id -un").trim());
         link.drop();
     }
