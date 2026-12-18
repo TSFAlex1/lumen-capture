@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- Test builds only: makes a shaky clip and measures how steady a clip is. -->
+        <activity android:name=".TestClipActivity" android:exported="true" />
+    </application>
+</manifest>

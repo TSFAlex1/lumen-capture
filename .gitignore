@@ -1,0 +1,17 @@
+# Build output
+.gradle/
+build/
+app/build/
+*.apk
+*.aab
+
+# Machine-specific
+local.properties
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Signing keys must never be committed
+*.jks
+*.keystore

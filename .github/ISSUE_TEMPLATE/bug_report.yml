@@ -1,0 +1,27 @@
+name: Bug report
+description: Something does not work on your headset
+labels: [bug]
+body:
+  - type: dropdown
+    attributes:
+      label: Headset
+      options: [Quest 3, Quest 3S, Other]
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: System version
+      description: Settings → About on the headset
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Lumen version
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: What happened
+      description: What you did, the preset or settings used, what you expected and what you saw
+    validations:
+      required: true
