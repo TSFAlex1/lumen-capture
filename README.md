@@ -24,7 +24,7 @@ Set up the recorder, pick a preset, press record, then export in the format you 
 - **One-press presets** for Balanced, Performance, Quality, Beat Saber and more, plus your own.
 - **Deep settings**, sorted into Video, Camera and Performance pages.
 - **Record without your microphone**, game sound only.
-- **Force upright** and horizon levelling, plus the Quest camera's own live stabilisation.
+- **Sideways tilt levelling**, so the horizon stays flat when you tip your head, plus the Quest camera's own live stabilisation.
 - **Camera distance** up to 250%, and aim up or down.
 - **Recording you can trust:** Start succeeds only when a video file exists, Stop only when it is complete.
 - **Countdown and auto-stop** that keep working while you play.
@@ -101,7 +101,7 @@ Recordings include game sound **and your microphone**, mixed into one sound trac
 | 4K Showcase | 3840×2160, 30 fps, 60 Mbps | Low | Normal |
 | Smooth 120 | 1080p, 60 fps, 40 Mbps, 120 Hz | Low | Normal |
 | Mixed Reality | 1080p, 36 fps, 25 Mbps, 72 Hz | Low | Normal |
-| Always Upright | 1080p, 36 fps, 25 Mbps | Off, live Medium | Normal, force upright |
+| Side Level | 1080p, 36 fps, 25 Mbps | Off, live Medium | Normal, full side levelling |
 | Ultra Wide | 1080p, 60 fps, 40 Mbps | Low | Very far back |
 | 3D Stereo | 3840×1920, 36 fps, 50 Mbps | Off | Normal |
 | Square Post | 1440×1440, 30 fps, 20 Mbps | Low | Normal |

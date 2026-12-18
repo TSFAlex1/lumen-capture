@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.1
+
+### Changed
+- Live stabilisation can be set from Home.
+- "Force upright" is now called sideways tilt levelling (Full), and the Always Upright preset is Side Level. It never affected looking up or down, and the headset camera has no setting that does.
+
 ## 1.3
 
 ### Added

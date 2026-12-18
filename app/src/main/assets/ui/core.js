@@ -32,7 +32,7 @@
   const STAB_LEVELS = ['off', 'low', 'medium', 'high'];
 
   /* Values read out of the Quest camera app. The three live levels are its own Low, Medium and High.
-     "Force upright" is the value it uses for its always-up switch: correct any roll, up to 180 degrees. */
+     Full sideways levelling is the value it uses for its always-up switch: correct any roll, up to 180 degrees. */
   const LIVE_STAB = Object.freeze({ default: '', low: '50,3,3,6', medium: '15,2,4,10', high: '6,1.5,6,17.5' });
   const HORIZON = Object.freeze({ off: '', light: '10,0', strong: '30,0', upright: '' });
   const MAX_PULLBACK = 250, MAX_TILT = 25, FOV_MIN = 20, FOV_MAX = 80;
@@ -66,7 +66,7 @@
       { width: 1440, height: 1440, fps: 30, bitrate: 20, stab: 'low' }),
     preset('marathon', 'Long Session', 'Small files for hours of footage', 'clock', 110, ['Storage saver'],
       { width: 1280, height: 720, fps: 30, bitrate: 6 }),
-    preset('upright', 'Always Upright', 'The horizon stays level however you tilt your head', 'level', 190, ['Force upright'],
+    preset('upright', 'Side Level', 'No sideways tilt, however far you tip your head left or right', 'level', 190, ['Side tilt'],
       { width: 1920, height: 1080, fps: 36, bitrate: 25, horizon: 'upright', liveStab: 'medium' }),
     preset('wide', 'Ultra Wide', 'Camera far back to fit your whole swing', 'wide', 290, ['Very far back'],
       { width: 1920, height: 1080, fps: 60, bitrate: 40, stab: 'low', pullback: 150 }),

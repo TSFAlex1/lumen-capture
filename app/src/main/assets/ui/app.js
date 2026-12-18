@@ -136,14 +136,14 @@
   const rateLabel = s => s.bitrate ? `${s.bitrate} Mbps` : 'Default rate';
   const stabLabel = v => ({ off: 'Off', low: 'Low', medium: 'Medium', high: 'High' }[v]);
   const pullLabel = s => s.fovCustom ? 'Custom FOV' : !s.pullback ? 'Normal' : s.pullback <= 25 ? 'Slightly back' : s.pullback <= 55 ? 'A little back' : s.pullback <= 80 ? 'Further back' : s.pullback <= 100 ? 'Far back' : s.pullback <= 175 ? 'Very far back' : 'Extreme';
-  const horizonLabel = v => ({ off: 'Off', light: 'Light', strong: 'Strong', upright: 'Force upright' }[v]);
+  const horizonLabel = v => ({ off: 'Off', light: 'Light', strong: 'Strong', upright: 'Full' }[v]);
   const liveStabLabel = v => ({ default: 'Headset setting', low: 'Low', medium: 'Medium', high: 'High' }[v]);
   const clockText = sec => `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
   const bytes = n => n >= 1e9 ? `${(n / 1e9).toFixed(1)} GB` : `${Math.max(1, Math.round(n / 1e6))} MB`;
 
   function specChips(s) {
     const items = [resLabel(s), fpsLabel(s), rateLabel(s), `Stabilise: ${stabLabel(C.effectiveStab(s))}`, `Camera: ${pullLabel(s)}`];
-    if (s.horizon !== 'off') items.push(s.horizon === 'upright' ? 'Force upright' : `Level: ${horizonLabel(s.horizon)}`);
+    if (s.horizon !== 'off') items.push(`Side tilt: ${horizonLabel(s.horizon)}`);
     return items.map(t => `<span class="chip-s">${esc(t)}</span>`).join('');
   }
 
@@ -233,6 +233,7 @@
           <div class="hint">${S.prefs.mic ? 'Records what you see, with game sound and your microphone' : 'Records what you see, with game sound only. Your voice is left out'}</div>
           <div class="options">
             <span>Microphone</span>${seg('mic', S.prefs.mic, [[1, 'On'], [0, 'Off']], 'pref')}
+            <span>Live stabilise</span>${seg('liveStab', s.liveStab, Object.keys(C.LIVE_STAB).map(v => [v, v === 'default' ? 'Default' : liveStabLabel(v)]))}
             <span>Countdown</span>${seg('countdown', S.prefs.countdown, [[0, 'None'], [3, '3 s'], [5, '5 s'], [10, '10 s']], 'pref')}
             <span>Stop after</span>${seg('duration', S.prefs.duration, [[0, 'Never'], [60, '1 m'], [300, '5 m'], [900, '15 m']], 'pref')}
           </div>
@@ -300,15 +301,15 @@
           `${cameraViz(s)}
            <div style="margin-top:12px">${slider('pullback', 0, C.MAX_PULLBACK, 5, s.pullback, sliderText.pullback(s.pullback))}</div>
            ${seg('pullback', s.pullback, [[0, 'Normal'], [20, 'Slightly'], [40, 'A little'], [70, 'Further'], [100, 'Far'], [150, 'Very far'], [250, 'Extreme']])}
-           <div class="note">The headset can't physically move its recording camera, so Lumen widens the field of view instead. It looks further back, applies to games opened after you press Apply, and can also change what you see in the headset.${fov ? ` Now: <b>${fov.inward + fov.outward}° wide, ${fov.up + fov.down}° tall</b>.` : ''}</div>
+           <div class="note">The headset can't physically move its recording camera, so Lumen widens the field of view instead. It looks further back, applies to games opened after you press Apply (restart an open game), can't make a third-person camera, and can also change what you see in the headset.${fov ? ` Now: <b>${fov.inward + fov.outward}° wide, ${fov.up + fov.down}° tall</b>.` : ''}</div>
            ${s.pullback > 100 ? '<div class="note warn">Past 100% the edges stretch, and the headset may not go that far. Record a short test first.</div>' : ''}`)}
         ${card('Aim up or down', 'Tilt the recorded view to catch more floor or more sky', 'com',
           `${slider('tilt', -C.MAX_TILT, C.MAX_TILT, 1, s.tilt, sliderText.tilt(s.tilt))}${s.fovCustom ? '<div class="note">Manual field of view is on, so this is ignored.</div>' : ''}`)}
       </div>
       <div class="stack">
-        ${card('Force upright', 'Keeps the horizon level when you tilt your head, while recording', 'com',
+        ${card('Sideways tilt levelling', 'Keeps the horizon level when you tip your head left or right, while recording', 'com',
           `${seg('horizon', s.horizon, Object.keys(C.HORIZON).map(v => [v, horizonLabel(v)]))}
-           <div class="note">${{ off: 'The video tilts with your head, as usual.', light: 'Takes out small head tilts only.', strong: 'Takes out most head tilts.', upright: 'The video stays upright however far you tilt your head.' }[s.horizon]}</div>`)}
+           <div class="note">${{ off: 'The video tilts with your head, as usual.', light: 'Takes out small head tilts only.', strong: 'Takes out most head tilts.', upright: 'The video stays upright however far you tilt your head.' }[s.horizon]} This does not affect looking up or down.</div>`)}
         ${card('Live stabilisation', 'The Quest camera’s own smoothing, applied while recording', 'com',
           `${seg('liveStab', s.liveStab, Object.keys(C.LIVE_STAB).map(v => [v, liveStabLabel(v)]))}
            <div class="note">Headset setting leaves it as chosen in the Quest camera menu. Low, Medium and High override that.</div>
