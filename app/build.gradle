@@ -10,8 +10,20 @@ android {
         applicationId 'com.lumen.capture'
         minSdk 29
         targetSdk 34
-        versionCode 5
-        versionName '1.3.1'
+        versionCode 6
+        versionName '1.4'
+    }
+
+    // Both editions share one app id, so installing Pro over the free app keeps settings and pairing.
+    flavorDimensions 'edition'
+    productFlavors {
+        free {
+            dimension 'edition'
+        }
+        pro {
+            dimension 'edition'
+            versionNameSuffix '-pro'
+        }
     }
 
     buildTypes {

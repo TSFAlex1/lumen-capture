@@ -69,7 +69,7 @@ final class Recorder {
         return json(read());
     }
 
-    private static String newTicket() {
+    static String newTicket() {
         return Long.toString(System.currentTimeMillis()) + Process.myPid();
     }
 
@@ -90,7 +90,7 @@ final class Recorder {
      * shell exits at once, so the job is detached: the ignored hang-up is inherited by the child, and
      * setsid moves it out of the closing session.
      */
-    private static String detached(String job) {
+    static String detached(String job) {
         return "trap '' HUP; setsid sh -c '" + job + "' </dev/null >/dev/null 2>&1 &";
     }
 

@@ -24,6 +24,8 @@ Set up the recorder, pick a preset, press record, then export in the format you 
 - **One-press presets** for Balanced, Performance, Quality, Beat Saber and more, plus your own.
 - **Deep settings**, sorted into Video, Camera and Performance pages.
 - **Record without your microphone**, game sound only.
+- **Screenshots** with an optional countdown, and a gallery of them.
+- **Favourites:** star clips and show only those.
 - **Sideways tilt levelling**, so the horizon stays flat when you tip your head, plus the Quest camera's own live stabilisation.
 - **Camera distance** up to 250%, and aim up or down.
 - **Recording you can trust:** Start succeeds only when a video file exists, Stop only when it is complete.
@@ -31,6 +33,10 @@ Set up the recorder, pick a preset, press record, then export in the format you 
 - **Export** to MP4 (H.264 or H.265), GIF or sound only, with resize, crop, trim, frame rate and bitrate.
 - **Stabilisation** done after recording, so it costs nothing while you play.
 - **Private:** no accounts, no analytics, nothing leaves the headset.
+
+## Lumen Capture Pro
+
+Everything above is free. [Lumen Capture Pro](https://tsfalex.itch.io/lumen-capture-pro) costs $2.99 once and adds burst and timed screenshots, saving a frame from a clip as a photo, exporting all new clips at once, and colour themes. It installs over the free app and keeps your settings and pairing. The free app mentions it in a few places; the line on Home can be closed for good. Pro's source is not part of this repository.
 
 ## Screenshots
 
@@ -73,6 +79,7 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1
 adb install -r Lumen.apk
 adb shell pm grant com.lumen.capture android.permission.WRITE_SECURE_SETTINGS
 adb shell pm grant com.lumen.capture android.permission.READ_MEDIA_VIDEO
+adb shell pm grant com.lumen.capture android.permission.READ_MEDIA_IMAGES
 adb tcpip 5555
 ```
 
@@ -123,7 +130,7 @@ Video goes to `Movies/Lumen`, GIFs to `Pictures/Lumen` and sound to `Music/Lumen
 
 ## What has been tested
 
-On a Quest 3: recording, stopping, countdown with auto-stop, 1080p at 30 and 60 fps, and every export format.
+On a Quest 3: recording, stopping, countdown with auto-stop, screenshots with and without a countdown, 1080p at 30 and 60 fps, and every export format.
 
 Pairing with a code was tested end to end on an Android 16 emulator, and the wireless connection on a Quest 3.
 
@@ -157,11 +164,11 @@ The app only connects to `127.0.0.1` (the headset itself) and uses local network
 Needs the Android SDK (API 34) and JDK 17 or newer. Set `ANDROID_HOME`, or put `sdk.dir` in `local.properties`.
 
 ```sh
-./gradlew assembleRelease     # app/build/outputs/apk/release/app-release.apk
+./gradlew assembleFreeRelease # app/build/outputs/apk/free/release/app-free-release.apk
 pwsh tools/test.ps1           # logic tests; needs Node.js and a JDK, no headset
 ```
 
-To preview the interface on a computer, serve `app/src/main/assets/ui` with any local web server. Nothing there touches a headset.
+To preview the interface on a computer, copy `app/src/main/assets/ui` to a temporary folder, add `app/src/free/assets/ui/edition.js` to it, and serve that folder with any local web server. Nothing there touches a headset.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) to help out and [CHANGELOG.md](CHANGELOG.md) for what changed.
 

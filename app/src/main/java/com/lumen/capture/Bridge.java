@@ -34,6 +34,7 @@ final class Bridge {
         void run(String javascript);
         void requestMediaAccess();
         boolean hasMediaAccess();
+        boolean hasPhotoAccess();
     }
 
     private static final Pattern NAME = Pattern.compile("debug\\.oculus\\.[A-Za-z0-9_.]{1,64}");
@@ -66,7 +67,8 @@ final class Bridge {
         commands.shutdownNow();
         media.shutdownNow();
         studio.shutdownNow();
-        link.drop();
+        // Closing a wireless connection writes to the network, which Android forbids on the main thread.
+        new Thread(link::drop).start();
     }
 
     @JavascriptInterface
@@ -81,8 +83,9 @@ final class Bridge {
 
     @JavascriptInterface
     public void call(final int id, final String method, final String argsJson) {
-        ExecutorService queue = method.equals("export") ? studio
+        ExecutorService queue = method.equals("export") || method.equals("grabFrame") ? studio
                 : method.equals("library") || method.equals("thumbnail") || method.equals("state")
+                        || method.equals("photos") || method.equals("photoThumb") || method.equals("viewPhoto")
                         || method.equals("openSettings") ? media // never wait behind a slow connect
                 : commands;
         if (method.equals("cancelExport")) {
@@ -133,9 +136,23 @@ final class Bridge {
                 return record(args.getString("action"), args.optInt("delay"), args.optInt("duration"),
                         args.optBoolean("mic", true));
             case "screenshot":
-                String reply = link.shell("am startservice -n com.oculus.metacam/.capture.CaptureService -a TAKE_SCREENSHOT 2>&1");
-                if (reply.contains("Error")) throw new IllegalStateException("This headset did not accept the screenshot request");
+                return args.optInt("count", 1) > 1
+                        ? Edition.series(link, args.optInt("delay"), args.optInt("count"), args.optInt("interval"))
+                        : Shots.take(link, args.optInt("delay"));
+            case "shotStatus":
+                return Shots.status(link);
+            case "shotCancel":
+                return Shots.cancel(link);
+            case "photos":
+                return library.photos();
+            case "photoThumb":
+                return library.photoThumbnail(args.getString("id"));
+            case "viewPhoto":
+                library.viewPhoto(args.getString("id"));
                 return new JSONObject();
+            case "grabFrame":
+                return Edition.grabFrame(context, ClipLibrary.uri(Long.parseLong(args.getString("id"))),
+                        args.optLong("timeMs"), args.getString("name").replace('/', '_'));
             case "openSettings":
                 openSettings(args.getString("page"));
                 return new JSONObject();
@@ -182,6 +199,8 @@ final class Bridge {
                 .put("transport", link.transport())
                 .put("selfEnable", link.canSelfEnable())
                 .put("mediaAccess", ui.hasMediaAccess())
+                .put("photoAccess", ui.hasPhotoAccess())
+                .put("pro", Edition.PRO)
                 .put("model", Build.MODEL)
                 .put("freeBytes", stat.getAvailableBytes())
                 .put("totalBytes", stat.getTotalBytes());

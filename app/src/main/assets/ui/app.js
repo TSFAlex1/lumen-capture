@@ -38,7 +38,8 @@
     level: 'M3 12h18M12 3v4M12 17v4M8 9h8v6H8z',
     wide: 'M3 7l5 5-5 5M21 7l-5 5 5 5M9 12h6',
     shot: 'M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M12 15a3 3 0 100-6 3 3 0 000 6z',
-    play: 'M8 5l11 7-11 7z'
+    play: 'M8 5l11 7-11 7z',
+    image: 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15.5 9.5h.01'
   };
   const icon = (name, size = 22) =>
     `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${PATHS[name] || PATHS.star}"/></svg>`;
@@ -71,7 +72,7 @@
     { id: '2', name: 'com.example.game-20261217-201502-0.mp4', durationMs: 212000, size: 540e6, width: 2560, height: 1440, fps: 36, bitrate: 20.4e6, startedMs: Date.now() - 864e5 }
   ];
   function preview(method, args) {
-    const state = () => ({ connected: previewConnected, transport: 'Preview', mediaAccess: true, model: 'Desktop preview', freeBytes: 71.4e9, totalBytes: 128e9 });
+    const state = () => ({ connected: previewConnected, transport: 'Preview', mediaAccess: true, photoAccess: true, model: 'Desktop preview', freeBytes: 71.4e9, totalBytes: 128e9 });
     if (method === 'state') return Promise.resolve(state());
     if (method === 'connect') { previewConnected = true; return Promise.resolve(state()); }
     if (method === 'disconnect') { previewConnected = false; return Promise.resolve(state()); }
@@ -79,6 +80,9 @@
     if (method === 'apply') return Promise.resolve(args.props.map(([name, want]) => ({ name, want, got: want, ok: true })));
     if (method === 'read') return Promise.resolve(Object.fromEntries(args.names.map(n => [n, ''])));
     if (method === 'library') return Promise.resolve(previewClips());
+    if (method === 'photos') return Promise.resolve([]);
+    if (method === 'screenshot') return Promise.resolve(args.delay || args.count > 1 ? { scheduled: true, before: 0 } : { saved: true });
+    if (method === 'shotStatus') return Promise.resolve({ count: 1 });
     if (method === 'record') {
       const name = 'preview-recording.mp4';
       if (args.action === 'start') {
@@ -105,7 +109,10 @@
       settings: C.sanitize(raw.settings || C.PRESETS[0].settings),
       custom: (Array.isArray(raw.custom) ? raw.custom : []).map(p => ({ id: String(p.id), name: String(p.name), settings: C.sanitize(p.settings) })),
       extras: (Array.isArray(raw.extras) ? raw.extras : []).filter(e => C.validCustom(e[0], e[1])),
-      prefs: Object.assign({ countdown: 3, duration: 0, applyOnLaunch: false, instant: false, mic: 1 }, raw.prefs),
+      prefs: Object.assign({ countdown: 3, duration: 0, applyOnLaunch: false, instant: false, mic: 1,
+        shotDelay: 0, burst: 1, interval: 5, theme: 'violet', hidePro: false }, raw.prefs),
+      favs: (Array.isArray(raw.favs) ? raw.favs : []).map(String),
+      shot: raw.shot || null,
       history: Array.isArray(raw.history) ? raw.history : [],
       exp: C.sanitizeExport(raw.exp),
       recording: raw.recording || null
@@ -113,7 +120,7 @@
   }
 
   const S = loadState();
-  const R = { page: 'home', status: { connected: false }, applied: '', results: [], clips: null, thumbs: {}, render: null, busy: false, live: {}, recordBusy: '', visible: true, sheet: null, pair: { code: '', port: '' } };
+  const R = { page: 'home', status: { connected: false }, applied: '', results: [], clips: null, thumbs: {}, render: null, busy: false, live: {}, recordBusy: '', visible: true, sheet: null, pair: { code: '', port: '' }, photos: null, photoThumbs: {}, shotBusy: false, favOnly: false };
 
   function save() {
     const json = JSON.stringify(S);
@@ -204,6 +211,7 @@
     video: { label: 'Video', icon: 'video', sub: 'Size, frame rate and quality of the file' },
     camera: { label: 'Camera', icon: 'camera', sub: 'How far back the view sits and how steady it is' },
     performance: { label: 'Performance', icon: 'gauge', sub: 'Balance sharpness, smoothness, heat and battery' },
+    shots: { label: 'Screenshots', icon: 'image', sub: 'Take a picture of what you see' },
     library: { label: 'Library', icon: 'library', sub: 'Your recordings, checked and stabilised' },
     setup: { label: 'Setup', icon: 'link', sub: 'Connect Lumen to the headset' },
     advanced: { label: 'Advanced', icon: 'code', sub: 'Exactly what gets written to the headset' }
@@ -242,6 +250,7 @@
       ${latestClip()}
       <div class="section-title"><h2>Quick presets</h2><button class="link" data-action="page" data-value="presets">See all</button></div>
       <div class="quick">${quick}</div>
+      ${edition.homeNote()}
       <div class="section-title"><h2>At these settings</h2></div>
       <div class="grid cols-3">
         <div class="card stat"><span class="eyebrow">File size</span><span class="value">${C.mbPerMinute(s)}<small>MB a minute${s.bitrate ? '' : ' (estimate)'}</small></span></div>
@@ -359,19 +368,44 @@
     return `${esc(h.preset)}: ${parts.join(' · ') || 'headset defaults'}`;
   }
 
+  function shotLabel() {
+    const shot = S.shot;
+    if (!shot) return R.shotBusy ? 'Working…' : '';
+    const wait = Math.ceil((shot.startMs - Date.now()) / 1000);
+    return wait > 0 ? `Cancel · ${wait}` : shot.count > 1 ? 'Stop shots' : 'Saving…';
+  }
+
+  view.shots = () => {
+    const delay = S.prefs.shotDelay;
+    let gallery;
+    if (!R.status.photoAccess) gallery = `<div class="card empty">${icon('image', 46)}<b>Allow access to photos</b>Lumen needs it to show your screenshots. Taking them works without it.<br><button class="btn primary" data-action="mediaAccess">Allow</button></div>`;
+    else if (R.photos === null) gallery = '<div class="card empty">Looking for screenshots…</div>';
+    else if (!R.photos.length) gallery = `<div class="card empty">${icon('image', 46)}<b>No screenshots yet</b>Take one and it will show up here.</div>`;
+    else gallery = `<div class="photos">${R.photos.map(p => `<button class="photo" data-action="viewPhoto" data-photo="${p.id}" ${R.photoThumbs[p.id] ? `style="background-image:url(${R.photoThumbs[p.id]})"` : ''} aria-label="Open ${esc(p.name)}"><span>${esc(p.name)}</span></button>`).join('')}</div>`;
+    return `${card('Take a screenshot', 'With a countdown you have time to get into your game', '',
+      `<div class="options shot-options"><span>Countdown</span>${seg('shotDelay', delay, [[0, 'None'], [3, '3 s'], [5, '5 s'], [10, '10 s']], 'pref')}${edition.shotOptions()}</div>
+       <button class="btn primary shot-go" data-action="screenshot" ${R.shotBusy ? 'disabled' : ''}>${icon('shot')}<span id="page-shot">${shotLabel() || 'Take screenshot'}</span></button>`)}
+      <div class="section-title"><h2>Your screenshots</h2><button class="link" data-action="refreshPhotos">Refresh</button></div>
+      ${gallery}`;
+  };
+
   view.library = () => {
     if (!R.status.mediaAccess) return `<div class="card empty">${icon('library', 46)}<b>Allow access to videos</b>Lumen needs it to list your recordings.<br><button class="btn primary" data-action="mediaAccess">Allow</button></div>`;
     if (R.clips === null) return '<div class="card empty">Looking for recordings…</div>';
     if (!R.clips.length) return `<div class="card empty">${icon('video', 46)}<b>No recordings yet</b>Record something and it will show up here.<br><button class="btn" data-action="refresh">Refresh</button></div>`;
     const queue = waiting();
     const banner = queue.length && !R.render ? `<div class="card banner">${icon('wave', 30)}<div><b>${queue.length} clip${queue.length > 1 ? 's' : ''} ready to stabilise</b><span>Best done while you're not in a game.</span></div><button class="btn small primary" data-action="stabAll">Stabilise all</button></div>` : '';
-    return banner + `<div class="clips">${R.clips.map(c => {
+    const filter = `<div class="filter">${seg('favOnly', R.favOnly, [[false, 'All'], [true, 'Favourites']], 'filter')}</div>`;
+    const shown = R.favOnly ? R.clips.filter(c => S.favs.includes(c.name)) : R.clips;
+    if (!shown.length) return filter + '<div class="card empty"><b>No favourites yet</b>Press the star on a clip to keep it here.</div>';
+    return banner + edition.libraryBanner() + filter + `<div class="clips">${shown.map(c => {
+      const fav = S.favs.includes(c.name);
       const { session, strength } = sessionStab(c);
       const rendering = R.render && R.render.id === c.id;
       const thumb = R.thumbs[c.id];
       let controls = '';
       if (rendering) controls = `<div class="meter"><i style="width:${R.render.percent}%;--full:100%"></i></div><div class="row spread"><span class="compare" id="render-text">${R.render.label} ${R.render.percent}%</span><button class="btn small" data-action="cancelExport">Cancel</button></div>`;
-      else controls = `<div class="row"><button class="btn small primary" data-action="openExport" data-id="${c.id}" ${R.render ? 'disabled' : ''}>Export…</button>${!isCopy(c) && !hasCopy(c) && strength !== 'off' ? `<button class="btn small" data-action="stab" data-id="${c.id}" data-value="${strength}" ${R.render ? 'disabled' : ''}>Stabilise (${stabLabel(strength).toLowerCase()})</button>` : ''}</div>`;
+      else controls = `<div class="row"><button class="btn small primary" data-action="openExport" data-id="${c.id}" ${R.render ? 'disabled' : ''}>Export…</button>${!isCopy(c) && !hasCopy(c) && strength !== 'off' ? `<button class="btn small" data-action="stab" data-id="${c.id}" data-value="${strength}" ${R.render ? 'disabled' : ''}>Stabilise (${stabLabel(strength).toLowerCase()})</button>` : ''}<button class="btn small star ${fav ? 'on' : ''}" data-action="fav" data-id="${c.id}" aria-pressed="${fav}" aria-label="Favourite">${icon('star', 17)}</button></div>`;
       return `<div class="card clip">
         <button class="thumb" data-action="play" data-id="${c.id}" ${thumb ? `style="background-image:url(${thumb})"` : ''} aria-label="Play ${esc(c.name)}"><span class="play">${icon('play', 24)}</span><span class="time">${clockText(c.durationMs / 1000)}</span></button>
         <div class="body"><div class="name">${esc(c.name)}</div>
@@ -406,6 +440,7 @@
             <input class="field num" data-pair="port" inputmode="numeric" maxlength="5" placeholder="Port (auto)" aria-label="Pairing port, optional" value="${esc(R.pair.port)}">
             <button class="btn primary" data-action="pair" ${R.busy ? 'disabled' : ''}>${R.busy ? 'Working…' : 'Pair'}</button>
           </div>`, 'wide')}
+      ${edition.setupCard()}
     </div>`;
   };
 
@@ -428,7 +463,7 @@
   /* ---------- rendering ---------- */
   function renderRail() {
     const n = waiting().length;
-    $('rail').innerHTML = `<div class="brand"><div class="orb"></div><div><b>Lumen</b><small>Capture</small></div></div>
+    $('rail').innerHTML = `<div class="brand"><div class="orb"></div><div><b>Lumen</b><small>${edition.brand}</small></div></div>
       ${Object.entries(PAGES).map(([id, p]) => `<button class="nav ${R.page === id ? 'on' : ''}" data-action="page" data-value="${id}" aria-label="${p.label}">${icon(p.icon)}<span>${p.label}</span>${id === 'library' && n ? `<span class="count">${n}</span>` : ''}</button>`).join('')}
       <button class="link-card" data-action="page" data-value="setup"><i class="dot ${R.status.connected ? 'ok' : ''}"></i><div><b>${R.status.connected ? 'Connected' : 'Not connected'}</b><span>${esc(native ? (R.status.model || 'Headset') : 'Browser preview')}</span></div></button>`;
   }
@@ -442,7 +477,7 @@
   function renderDock() {
     const rec = S.recording;
     $('dock').innerHTML = `<div class="specs">${specChips(S.settings)}</div>
-      <button class="btn" data-action="screenshot" aria-label="Screenshot" ${R.status.connected ? '' : 'disabled'}>${icon('shot')}</button>
+      <button class="btn" data-action="screenshot" aria-label="Screenshot" ${R.shotBusy || (!R.status.connected && !S.shot) ? 'disabled' : ''}>${icon('shot')}<span id="dock-shot">${shotLabel() || (S.prefs.shotDelay ? `${S.prefs.shotDelay} s` : '')}</span></button>
       <button class="btn ${dirty() ? 'primary' : ''}" data-action="apply" ${R.busy ? 'disabled' : ''}>${dirty() ? 'Apply to headset' : icon('check', 18) + 'Applied'}</button>
       <button class="btn ${S.prefs.mic ? '' : 'muted'}" data-action="micToggle" aria-pressed="${!S.prefs.mic}">${icon(S.prefs.mic ? 'mic' : 'micOff', 20)}${S.prefs.mic ? 'Mic on' : 'Mic off'}</button>
       <button class="btn rec ${rec ? 'live' : ''}" data-action="record" ${R.recordBusy ? 'disabled' : ''}><i class="rec-dot"></i><span id="dock-rec">${R.recordBusy || (rec ? 'Stop' : 'Record')}</span></button>`;
@@ -459,6 +494,7 @@
     shownPage = R.page;
     renderDock();
     tick();
+    tickShot();
   }
 
   let toastTimer;
@@ -638,6 +674,92 @@
     if (dock) dock.textContent = `Stop · ${text}`;
   }
 
+  async function takeShot() {
+    if (R.shotBusy) return;
+    if (S.shot) return cancelShot();
+    if (!R.status.connected && !(await connect())) return;
+    const delay = +S.prefs.shotDelay, plan = edition.shotPlan();
+    R.shotBusy = true;
+    render();
+    try {
+      const out = await call('screenshot', { delay, count: plan.count, interval: plan.interval });
+      if (out.scheduled) {
+        const startMs = Date.now() + delay * 1000;
+        S.shot = { startMs, endMs: startMs + (plan.count - 1) * plan.interval * 1000, count: plan.count, before: out.before };
+        toast(delay ? `Screenshot in ${delay} seconds. Open your game now` : 'Taking shots. Open your game now');
+      } else {
+        toast('Screenshot saved');
+        setTimeout(loadPhotos, 1500);
+      }
+    } catch (e) {
+      toast(e.message, true);
+      await refreshStatus();
+    }
+    R.shotBusy = false;
+    save();
+    render();
+  }
+
+  async function cancelShot() {
+    const started = Date.now() >= S.shot.startMs;
+    try {
+      await call('shotCancel');
+      S.shot = null;
+      toast(started ? 'Stopped taking shots' : 'Screenshot cancelled');
+      setTimeout(loadPhotos, 1500);
+    } catch (e) { toast(e.message, true); }
+    save();
+    render();
+  }
+
+  /* After the last shot is due, count the files to say what really happened. */
+  async function finishShot() {
+    const shot = S.shot;
+    R.shotBusy = true;
+    try {
+      const made = (await call('shotStatus')).count - shot.before;
+      toast(made > 0 ? `Saved ${made} screenshot${made > 1 ? 's' : ''}` : 'The headset did not save a screenshot', made <= 0);
+    } catch (e) {
+      toast('Couldn’t check the screenshots. Look in the Screenshots page later', true);
+    }
+    S.shot = null;
+    R.shotBusy = false;
+    save();
+    render();
+    loadPhotos();
+  }
+
+  function tickShot() {
+    if (!S.shot || R.shotBusy || !R.visible) return;
+    if (!R.status.connected) {
+      if (Date.now() > S.shot.endMs + 30000) S.shot = null; // left over from an earlier visit
+      return;
+    }
+    if (Date.now() > S.shot.endMs + 2500) return finishShot();
+    const dock = $('dock-shot'), page = $('page-shot');
+    if (dock) dock.textContent = shotLabel();
+    if (page) page.textContent = shotLabel();
+  }
+
+  async function loadPhotos() {
+    if (!R.status.photoAccess) return;
+    try {
+      R.photos = await call('photos');
+    } catch (e) {
+      R.photos = [];
+      toast(e.message, true);
+    }
+    render();
+    for (const photo of R.photos) {
+      if (R.photoThumbs[photo.id]) continue;
+      try {
+        R.photoThumbs[photo.id] = await call('photoThumb', { id: photo.id });
+        const el = document.querySelector(`.photo[data-photo="${photo.id}"]`);
+        if (el) el.style.backgroundImage = `url(${R.photoThumbs[photo.id]})`;
+      } catch (e) { /* a photo without a thumbnail still opens */ }
+    }
+  }
+
   function change(patch) {
     S.settings = C.sanitize(Object.assign({}, S.settings, patch));
     save();
@@ -721,6 +843,7 @@
         ${row('Start', `<div class="trim">${trim('start')}</div>`)}
         ${row('End', `<div class="trim">${trim('end')}</div>`)}
         ${o.format === 'gif' ? `<div class="note">GIFs have no sound and stop at ${C.GIF_MAX_SECONDS} seconds.</div>` : ''}
+        <div class="sheet-extra">${edition.sheetExtra()}</div>
       </div>
       <div class="sheet-foot"><div id="ex-summary">${sheetSummary()}</div><button class="btn primary" data-action="runExport">Export</button></div>
     </div>`;
@@ -748,6 +871,7 @@
       R.page = el.dataset.value;
       render();
       if (R.page === 'library') loadLibrary();
+      if (R.page === 'shots') loadPhotos();
     },
     preset(el) {
       const p = presets().find(x => x.id === el.dataset.value);
@@ -796,11 +920,19 @@
       render();
       if (S.recording) toast('This applies from your next recording');
     },
-    async screenshot() {
-      try {
-        await call('screenshot');
-        toast('Screenshot requested');
-      } catch (e) { toast(e.message, true); }
+    screenshot: takeShot,
+    refreshPhotos: loadPhotos,
+    viewPhoto(el) { call('viewPhoto', { id: el.dataset.photo }).catch(e => toast(e.message, true)); },
+    fav(el) {
+      const clip = (R.clips || []).find(c => c.id === el.dataset.id);
+      if (!clip) return;
+      S.favs = S.favs.includes(clip.name) ? S.favs.filter(n => n !== clip.name) : S.favs.concat(clip.name);
+      save();
+      render();
+    },
+    filter(el) {
+      R.favOnly = el.dataset.value === 'true';
+      render();
     },
     settings(el) { call('openSettings', { page: el.dataset.value }).catch(e => toast(e.message, true)); },
     savePreset() {
@@ -909,6 +1041,9 @@
     }
   };
 
+  const edition = window.Edition({ C, S, R, call, card, seg, esc, save, render, toast, closeSheet, exportClip, loadPhotos });
+  Object.assign(actions, edition.actions);
+
   document.addEventListener('click', e => {
     const el = e.target.closest('[data-action]');
     if (el && !el.disabled && actions[el.dataset.action]) actions[el.dataset.action](el);
@@ -962,13 +1097,16 @@
       await syncWithHeadset();
       render();
       loadLibrary();
+      if (R.page === 'shots') loadPhotos();
     }
   };
 
   setInterval(tick, 500);
+  setInterval(tickShot, 500);
   setInterval(pollRecording, 3000);
 
   (async function start() {
+    edition.init();
     render();
     await refreshStatus();
     render();

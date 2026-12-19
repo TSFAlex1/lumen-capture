@@ -62,9 +62,20 @@ public final class MainActivity extends Activity implements Bridge.Ui {
         return checkSelfPermission(mediaPermission()) == PackageManager.PERMISSION_GRANTED;
     }
 
+    private static String photoPermission() {
+        return Build.VERSION.SDK_INT >= 33
+                ? Manifest.permission.READ_MEDIA_IMAGES
+                : Manifest.permission.READ_EXTERNAL_STORAGE;
+    }
+
+    @Override
+    public boolean hasPhotoAccess() {
+        return checkSelfPermission(photoPermission()) == PackageManager.PERMISSION_GRANTED;
+    }
+
     @Override
     public void requestMediaAccess() {
-        runOnUiThread(() -> requestPermissions(new String[] {mediaPermission()}, 1));
+        runOnUiThread(() -> requestPermissions(new String[] {mediaPermission(), photoPermission()}, 1));
     }
 
     @Override

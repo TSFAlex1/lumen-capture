@@ -11,7 +11,7 @@ A `logcat` helps, but read it before posting: it can contain app names and other
 ## Changing the code
 
 1. Fork and create a branch.
-2. Run `pwsh tools/test.ps1` and `./gradlew assembleDebug`.
+2. Run `pwsh tools/test.ps1` and `./gradlew assembleFreeDebug`.
 3. Say in the pull request whether you tried it on a headset.
 
 Keep the app free of third-party dependencies, and keep shell text out of the web layer: the page sends names and values, and `Bridge.java` checks them.

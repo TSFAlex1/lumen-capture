@@ -154,3 +154,34 @@ test('custom property values allow number lists but not shell text', () => {
   assert.ok(C.validCustom('debug.oculus.capture.x', '1,2.5,-3'));
   for (const bad of ['1;reboot', 'a b', '$(x)', "'", '`x`', 'a|b']) assert.ok(!C.validCustom('debug.oculus.capture.x', bad), bad);
 });
+
+/* Loads an edition's interface file the way the page does, with just enough of a stand-in. */
+function edition(name, prefs) {
+  const window = {};
+  new Function('window', require('node:fs').readFileSync(`${__dirname}/../app/src/${name}/assets/ui/edition.js`, 'utf8'))(window);
+  return window.Edition({ S: { prefs }, R: {}, esc: String, seg: () => '', card: () => '' });
+}
+
+test('the free edition takes one shot, whatever was saved by Pro', () => {
+  const free = edition('free', { burst: 100, interval: 5 });
+  assert.strictEqual(free.pro, false);
+  assert.deepStrictEqual(free.shotPlan(), { count: 1, interval: 0 });
+  for (const name of Object.keys(free.actions)) assert.ok(!['grabFrame', 'exportAll', 'theme'].includes(name));
+});
+
+/* The Pro edition's sources are not in the public repository. */
+const proSkip = require('node:fs').existsSync(`${__dirname}/../app/src/pro`) ? false : 'Pro sources are not here';
+
+test('Pro plans a single shot or a timed series', { skip: proSkip }, () => {
+  assert.deepStrictEqual(edition('pro', { burst: 1, interval: 5 }).shotPlan(), { count: 1, interval: 0 });
+  assert.deepStrictEqual(edition('pro', { burst: 10, interval: 30 }).shotPlan(), { count: 10, interval: 30 });
+});
+
+test('the Home advert for Pro can be closed', () => {
+  assert.notStrictEqual(edition('free', {}).homeNote(), '');
+  assert.strictEqual(edition('free', { hidePro: true }).homeNote(), '');
+});
+
+test('Pro never shows the advert', { skip: proSkip }, () => {
+  assert.strictEqual(edition('pro', {}).homeNote(), '');
+});

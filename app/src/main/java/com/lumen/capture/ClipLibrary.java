@@ -35,7 +35,7 @@ final class ClipLibrary {
         this.context = context;
     }
 
-    private static Uri uri(long id) {
+    static Uri uri(long id) {
         return ContentUris.withAppendedId(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, id);
     }
 
@@ -111,7 +111,10 @@ final class ClipLibrary {
     }
 
     String thumbnail(String id) throws IOException {
-        Bitmap bitmap = context.getContentResolver().loadThumbnail(uri(Long.parseLong(id)), new Size(480, 270), null);
+        return jpeg(context.getContentResolver().loadThumbnail(uri(Long.parseLong(id)), new Size(480, 270), null));
+    }
+
+    private static String jpeg(Bitmap bitmap) {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         bitmap.compress(Bitmap.CompressFormat.JPEG, 80, out);
         return "data:image/jpeg;base64," + Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP);
@@ -120,6 +123,43 @@ final class ClipLibrary {
     void play(String id) {
         context.startActivity(new Intent(Intent.ACTION_VIEW)
                 .setDataAndType(uri(Long.parseLong(id)), "video/mp4")
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK));
+    }
+
+    private static Uri photoUri(String id) {
+        return ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, Long.parseLong(id));
+    }
+
+    /** Headset screenshots and saved frames, newest first. */
+    JSONArray photos() throws JSONException {
+        JSONArray photos = new JSONArray();
+        String[] columns = {
+            MediaStore.Images.Media._ID, MediaStore.Images.Media.DISPLAY_NAME,
+            MediaStore.Images.Media.WIDTH, MediaStore.Images.Media.HEIGHT
+        };
+        String path = MediaStore.Images.Media.RELATIVE_PATH + " LIKE ?";
+        String where = "(" + path + " OR " + path + ") AND " + MediaStore.Images.Media.MIME_TYPE + " != 'image/gif'";
+        String[] args = {"%Screenshots%", "Pictures/Lumen/%"};
+        try (Cursor c = context.getContentResolver().query(MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+                columns, where, args, MediaStore.Images.Media.DATE_ADDED + " DESC")) {
+            while (c != null && c.moveToNext() && photos.length() < LIMIT) {
+                photos.put(new JSONObject()
+                        .put("id", String.valueOf(c.getLong(0)))
+                        .put("name", c.getString(1))
+                        .put("width", c.getInt(2))
+                        .put("height", c.getInt(3)));
+            }
+        }
+        return photos;
+    }
+
+    String photoThumbnail(String id) throws IOException {
+        return jpeg(context.getContentResolver().loadThumbnail(photoUri(id), new Size(480, 270), null));
+    }
+
+    void viewPhoto(String id) {
+        context.startActivity(new Intent(Intent.ACTION_VIEW)
+                .setDataAndType(photoUri(id), "image/*")
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK));
     }
 

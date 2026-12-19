@@ -289,3 +289,30 @@ td.no { color: var(--warn); }
   .hero-art { min-height: 220px; }
 }
 .btn.muted { border-color: #ff4766; background: rgba(255, 71, 102, .2); color: #ff9aab; }
+
+/* Screenshots, favourites and the Pro labels */
+.shot-options { margin-bottom: 14px; }
+.shot-go { width: 100%; min-height: 58px; font-size: 16px; }
+.shot-options .locked { grid-column: 1 / -1; }
+.photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
+.photo { aspect-ratio: 16 / 10; border-radius: 14px; border: 1px solid var(--line); background: #070910 center / contain no-repeat; position: relative; overflow: hidden; }
+.photo span { position: absolute; left: 0; right: 0; bottom: 0; padding: 4px 8px; font-size: 11px; background: rgba(0, 0, 0, .65); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.filter { max-width: 280px; margin-bottom: 12px; }
+.btn.star { margin-left: auto; }
+.btn.star.on { color: var(--warn); border-color: var(--warn); }
+.btn.star.on path { fill: currentColor; }
+.banner.plain { border-color: var(--line-2); background: var(--panel); }
+.pro-tag { font-size: 10px; font-weight: 800; letter-spacing: .8px; text-transform: uppercase; padding: 2px 7px; border-radius: 6px; border: 1px solid var(--line-2); color: var(--accent-2); }
+.locked { display: flex; align-items: center; gap: 10px; min-height: 40px; color: var(--faint); font-size: 13px; text-align: left; }
+.pro-note { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 4px 4px 4px 12px; border: 1px solid var(--line); border-radius: 14px; color: var(--dim); font-size: 13px; }
+.pro-note > span:nth-child(2) { flex: 1; min-width: 0; }
+.pro-note .close { color: var(--faint); min-width: 40px; }
+#modal .pro-card { width: min(520px, 92%); max-height: 94%; overflow-y: auto; }
+.pro-card ul { list-style: none; margin: 12px 0; display: flex; flex-direction: column; gap: 10px; }
+.pro-card li b { display: block; }
+.pro-card li span { color: var(--dim); font-size: 13px; }
+#modal .pro-card .row { margin-top: 14px; }
+#dock-shot:empty { display: none; }
+/* Selected controls follow the theme colours. */
+.seg button.on { background: linear-gradient(120deg, color-mix(in srgb, var(--accent) 42%, transparent), color-mix(in srgb, var(--accent-2) 24%, transparent)); }
+.nav.on { background: linear-gradient(100deg, color-mix(in srgb, var(--accent) 28%, transparent), color-mix(in srgb, var(--accent-2) 10%, transparent)); }

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.4
+
+- Screenshots page with an optional 3, 5 or 10 second countdown, and a gallery of your screenshots.
+- Star clips and show only your favourites.
+- [Lumen Capture Pro](https://tsfalex.itch.io/lumen-capture-pro) is a separate paid edition: burst and timed screenshots, save a frame as a photo, export all new clips, colour themes. Its source is not in this repository.
+- The free edition mentions Pro in a few quiet places. The line on Home can be closed for good.
+- Fixed a crash when the app closed while connected over wireless debugging.
+
 ## 1.3.1
 
 ### Changed
