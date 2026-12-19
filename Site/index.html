@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Download Lumen Capture for Quest 3 and 3S</title>
-<meta name="description" content="A free, open-source recording studio that runs on your Quest 3 or 3S. Presets, live stabilisation, mic off, export.">
+<meta name="description" content="A free, open-source recording studio that runs on your Quest 3 or 3S. Presets, screenshots, live stabilisation, mic off, export.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Lumen Capture for Quest 3 and 3S">
 <meta property="og:description" content="Record it your way. Free and open source.">
-<meta property="og:url" content="https://tsfalex1.github.io/lumen-capture/">
-<meta property="og:image" content="https://tsfalex1.github.io/lumen-capture/social.png">
+<meta property="og:url" content="https://lumen-capture-site.vercel.app/">
+<meta property="og:image" content="https://lumen-capture-site.vercel.app/social.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="logo.svg" type="image/svg+xml">
 <style>
@@ -32,7 +32,13 @@ a:focus-visible, summary:focus-visible { outline: 3px solid var(--accent-2); out
 header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 22px 0; }
 .brand { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 20px; }
 .brand img { width: 40px; height: 40px; }
-header a.gh { color: var(--dim); text-decoration: none; }
+header nav { display: flex; gap: 22px; }
+header nav a { color: var(--dim); text-decoration: none; }
+.pro { border-color: rgba(139,123,255,.55); background: linear-gradient(140deg, rgba(139,123,255,.16), rgba(63,216,255,.07)), var(--panel); padding: 28px; }
+.pro ul { margin: 14px 0 0 20px; }
+.pro li { color: var(--dim); margin-bottom: 4px; }
+.pro li b { color: var(--text); }
+.buy { display: inline-block; margin-top: 18px; padding: 13px 28px; border-radius: 14px; background: linear-gradient(120deg, #8b7bff, #3fd8ff); color: #0b0c16; font-weight: 800; text-decoration: none; }
 .hero { text-align: center; padding: 48px 0 30px; }
 .tag { display: inline-block; border: 1px solid var(--line); border-radius: 40px; padding: 4px 18px; font-size: 14px; letter-spacing: 2px; color: var(--dim); }
 h1 { font-size: clamp(46px, 9vw, 92px); line-height: 1.02; letter-spacing: -2px; margin: 20px 0 16px; }
@@ -79,14 +85,14 @@ footer p + p { margin-top: 8px; }
 <div class="wrap">
   <header>
     <div class="brand"><img src="logo.svg" alt="">Lumen Capture</div>
-    <a class="gh" href="https://github.com/TSFAlex1/lumen-capture">View on GitHub</a>
+    <nav><a href="#pro">Pro</a><a href="https://github.com/TSFAlex1/lumen-capture">View on GitHub</a></nav>
   </header>
 
   <main>
     <div class="hero">
       <span class="tag">QUEST 3 · 3S</span>
       <h1>Record it <span>your way.</span></h1>
-      <p class="lead">A recording studio that runs on your headset. Pick a preset, press record, then export your clip.</p>
+      <p class="lead">A recording studio that runs on your headset. Pick a preset, press record or take a screenshot, then export your clip.</p>
       <a class="button" href="https://github.com/TSFAlex1/lumen-capture/releases/latest/download/Lumen.apk"><i></i>Download Lumen.apk</a>
       <p class="meta">Free and open source · Under 1 MB · Needs Developer Mode</p>
       <img class="shot" src="screenshots/home.png" width="1920" height="1200" alt="Lumen Capture home screen with the record button and Beat Saber preset">
@@ -98,9 +104,26 @@ footer p + p { margin-top: 8px; }
         <div class="card"><h3>One-press presets</h3><p>Balanced, Performance, Quality, Beat Saber and more, plus your own.</p></div>
         <div class="card"><h3>Live stabilisation</h3><p>Choose Low, Medium or High, and level out sideways head tilt.</p></div>
         <div class="card"><h3>Mic off when you want</h3><p>Record game sound without your voice.</p></div>
+        <div class="card"><h3>Screenshots</h3><p>Instantly or after a 3, 5 or 10 second countdown, with a gallery of them.</p></div>
+        <div class="card"><h3>Favourites</h3><p>Star your best clips and show only those.</p></div>
         <div class="card"><h3>Export options</h3><p>MP4, GIF or sound only, with resize, crop and trim.</p></div>
         <div class="card"><h3>Countdown and auto-stop</h3><p>Both keep working while you play.</p></div>
         <div class="card"><h3>Private</h3><p>No accounts, no analytics. Nothing leaves the headset.</p></div>
+      </div>
+    </section>
+
+    <section id="pro" aria-labelledby="pro-title">
+      <h2 id="pro-title">Want more? Lumen Capture Pro</h2>
+      <div class="card pro">
+        <p><b>$2.99, paid once.</b> Everything in the free app, plus:</p>
+        <ul>
+          <li><b>Burst and timed screenshots</b>, up to 100 shots.</li>
+          <li><b>Save a frame as a photo</b> from any clip.</li>
+          <li><b>Export every new clip at once.</b></li>
+          <li><b>Colour themes:</b> Sunset, Forest and Rose.</li>
+        </ul>
+        <p style="margin-top:12px">It installs over the free app and keeps your settings and pairing. Try the free app first to check it works on your headset. Pro's source code is not public.</p>
+        <a class="buy" href="https://tsfalex.itch.io/lumen-capture-pro">Get Pro on itch.io</a>
       </div>
     </section>
 
@@ -141,10 +164,12 @@ footer p + p { margin-top: 8px; }
     <section aria-labelledby="look">
       <h2 id="look">Take a look</h2>
       <div class="two">
-        <img class="shot" src="screenshots/presets.png" width="1920" height="1200" alt="Presets page">
-        <img class="shot" src="screenshots/camera.png" width="1920" height="1200" alt="Camera settings page">
-        <img class="shot" src="screenshots/export.png" width="1920" height="1200" alt="Export settings">
-        <img class="shot" src="screenshots/library.png" width="1920" height="1200" alt="Clip library">
+        <img class="shot" src="screenshots/presets.png" width="1920" height="1200" loading="lazy" alt="Presets page">
+        <img class="shot" src="screenshots/video.png" width="1920" height="1200" loading="lazy" alt="Video settings page">
+        <img class="shot" src="screenshots/camera.png" width="1920" height="1200" loading="lazy" alt="Camera settings page">
+        <img class="shot" src="screenshots/screenshots.png" width="1920" height="1200" loading="lazy" alt="Screenshots page with countdown and gallery">
+        <img class="shot" src="screenshots/library.png" width="1920" height="1200" loading="lazy" alt="Clip library with favourites">
+        <img class="shot" src="screenshots/export.png" width="1920" height="1200" loading="lazy" alt="Export settings">
       </div>
       <p class="meta">Screenshots are rendered from the app's interface with sample data.</p>
     </section>
@@ -156,7 +181,7 @@ footer p + p { margin-top: 8px; }
   </main>
 
   <footer>
-    <p>Recording uses unofficial commands of the headset's camera app, so a system update could break it.</p>
+    <p>Recording and screenshots use unofficial commands of the headset's camera app, so a system update could break them.</p>
     <p>MIT licence. Lumen Capture is an independent project, not affiliated with or endorsed by Meta or Beat Games. Meta Quest and Beat Saber are trademarks of their owners.</p>
   </footer>
 </div>
